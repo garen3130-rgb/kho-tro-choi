@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kho Trò Chơi Lớp Học</title>
 <meta property="og:title" content="Kho Trò Chơi Lớp Học">
-<meta property="og:description" content="Soạn hoặc tải bộ câu hỏi, chọn trò chơi toàn màn hình và lưu Trò của tôi. Khám phá 100 trò hỏi đáp, 20 trò camera, 20 kiểu gọi tên và chụp ảnh lớp.">
+<meta property="og:description" content="Soạn hoặc tải bộ câu hỏi, chọn trò chơi toàn màn hình và lưu Trò của tôi. Khám phá 106 trò hỏi đáp, 20 trò camera, 20 kiểu gọi tên và chụp ảnh lớp.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:url" content="https://garen3130-rgb.github.io/kho-tro-choi/">
@@ -14,7 +14,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:alt" content="Trang chủ Kho Trò Chơi Lớp Học">
-<meta name="description" content="Soạn hoặc tải bộ câu hỏi, chọn trò chơi toàn màn hình và lưu Trò của tôi. Khám phá 100 trò hỏi đáp, 20 trò camera, 20 kiểu gọi tên và chụp ảnh lớp.">
+<meta name="description" content="Soạn hoặc tải bộ câu hỏi, chọn trò chơi toàn màn hình và lưu Trò của tôi. Khám phá 106 trò hỏi đáp, 20 trò camera, 20 kiểu gọi tên và chụp ảnh lớp.">
 <meta name="twitter:card" content="summary_large_image">
 <style id="quiz-style">
 :root{--bg:#fff8ec;--ink:#2b2140;--soft:#6c6280;--card:#fff;--line:#f0e2c8;--ok:#20a35a;--bad:#e0443a;--sun:#ffc23d}
@@ -3978,6 +3978,268 @@ function d1Pairs(box, game, items, css, draw) {
   };
 })();
 
+// Ba chuyến đi dùng chung bộ điều khiển thẻ và sân khấu của kho.
+(() => {
+  const lesson = (id,sub,name,rows) => ({id,sub,name,items:rows.map(([q,...tiles]) =>
+    ({q,tiles,n:q.includes('___') ? q.split('___').length-1 : tiles.length}))});
+  const games = {
+    dientu: {name:'Điền từ · Vườn hoa',icon:'tu',color:'#da5375',hero:'kitten',bg:'stage-doan',
+      desc:'Kéo từ vào ô trống để giúp Mèo tìm hoa. Coi chừng các thẻ nhiễu!',
+      lessons:[
+        lesson('van','Tiếng Việt','Tục ngữ quen thuộc',[
+          ['Có công ___ sắt, có ngày nên ___.','mài','kim','mây','khâu'],
+          ['Uống ___ nhớ ___.','nước','nguồn','sông','suối'],
+          ['Ăn ___ nhớ kẻ ___ cây.','quả','trồng','lá','gieo'],
+          ['Đi một ngày ___, học một sàng ___.','đàng','khôn','đường','vui'],
+          ['Lá ___ đùm lá ___.','lành','rách','xanh','non']
+        ]),
+        lesson('cay','TNXH','Khám phá cây xanh',[
+          ['___ hút nước và chất khoáng từ đất.','Rễ','Hoa','Quả'],
+          ['___ nâng đỡ cành, lá, hoa và quả.','Thân','Hạt','Nụ'],
+          ['Ở cây đậu, ___ là cơ quan chính thực hiện quang hợp.','lá','rễ','hoa'],
+          ['Bên trong quả đậu thường có nhiều ___.','hạt','lá','nụ'],
+          ['Khi nảy mầm, hạt đậu phát triển thành ___ con.','cây','hoa','quả']
+        ])
+      ]},
+    dienso: {name:'Điền số · Thỏ vượt đồi',icon:'so',color:'#087c77',hero:'rabbit',bg:'stage-leo',
+      desc:'Điền số hoặc dấu để hoàn thành phép tính và đưa Thỏ tới đích.',
+      lessons:[
+        lesson('tinh','Toán 3','Số và dấu bí mật',[
+          ['___ × 6 = 42','7','6','8','9'],
+          ['36 ___ 4 = 9',':','×','+','−'],
+          ['8 × ___ = 56 = 60 − ___','7','4','6','5'],
+          ['45 : ___ = 5','9','8','7'],
+          ['24 ___ 3 = 8 và 8 ___ 2 = 10',':','+','×','−']
+        ]),
+        lesson('do','Toán 4','Đổi đơn vị đo',[
+          ['1 m = ___ dm = ___ cm','10','100','1','1000'],
+          ['2 giờ = ___ phút','120','60','200'],
+          ['3 kg = ___ g','3000','300','30'],
+          ['1 ngày = ___ giờ','24','12','60'],
+          ['2 km 50 m = ___ m','2050','2500','250']
+        ])
+      ]},
+    xepthe: {name:'Xếp thẻ · Rùa về đích',icon:'thuTu',color:'#3569af',hero:'turtle',bg:'pond',
+      desc:'Kéo thẻ vào các ô từ 1 đến hết theo yêu cầu để Rùa về đích.',
+      lessons:[
+        lesson('doi','TNXH','Vòng đời và thời gian',[
+          ['Vòng đời của bướm, bắt đầu từ trứng','Trứng','Sâu bướm','Nhộng','Bướm trưởng thành'],
+          ['Cây đậu lớn lên từ hạt','Hạt','Hạt nảy mầm','Cây con','Cây ra hoa','Cây có quả'],
+          ['Vòng đời của ếch, bắt đầu từ trứng','Trứng','Nòng nọc','Ếch con','Ếch trưởng thành'],
+          ['Các buổi trong một ngày, từ sáng đến tối','Sáng','Trưa','Chiều','Tối'],
+          ['Ba ngày liên tiếp, từ trước đến sau','Hôm qua','Hôm nay','Ngày mai']
+        ]),
+        lesson('day','Toán 3','So sánh và xếp số',[
+          ['Xếp từ bé đến lớn','9','19','90','91'],
+          ['Xếp từ lớn đến bé','402','400','240','204'],
+          ['Xếp các số chẵn từ bé đến lớn','12','14','16','18','20'],
+          ['Xếp theo kết quả từ bé đến lớn','9 : 3','2 × 4','20 − 8','7 + 8'],
+          ['Xếp theo độ dài tăng dần','5 cm','1 dm','50 cm','1 m']
+        ])
+      ]}
+  };
+  for (const [id,game] of Object.entries(games)) ENGINES[id] = {...game,play:(box,items)=>play(box,items,game,id)};
+
+  function play(box,items,game,id) {
+    const order = id === 'xepthe';
+    const div = (cls,...kids) => el('div',{class:'kt-'+cls},...kids);
+    const art = key => el('img',{src:illustrations[key],alt:'',draggable:'false'});
+    const hero = div('hero',art(game.hero));
+    const goal = div('goal',art('trophy'));
+    if (id === 'dientu') {
+      const petals = Array.from({length:6},(_,i)=>'<g transform="rotate('+i*60+' 100 100)">'+rasterSvg('petal',64,8,72,71)+'</g>').join('');
+      goal.innerHTML = '<svg viewBox="0 0 200 200">'+petals+rasterSvg('flower-good',61,63,78,76)+'</svg>';
+    }
+    const track = div('track',goal,hero);
+    const scene = div('scene',track);
+    scene.style.backgroundImage = 'url('+illustrations[game.bg]+')';
+    scene.style.setProperty('--ink',game.color);
+    box.append(el('style',{},styles),scene);
+    let round = 0, score = 0, cancel = () => {};
+    Stage.onPause(()=>cancel());
+    Stage.onCleanup(()=>cancel());
+    function hud() { Stage.hud.textContent = 'Câu '+Math.min(round+1,items.length)+'/'+items.length+' · ★ '+score; }
+    function show() {
+      hud();
+      const row = items[round];
+      const {tiles = row.o,n = 1} = row;
+      const q = row.tiles || row.q.includes('___') ? row.q : row.q+'  ___';
+      const slots = Array(n).fill(null);
+      const buttons = [], holes = [];
+      let selected = null, locked = false, drag, retry = false;
+      const phrase = div('phrase');
+      const bank = div('bank');
+      const hint = el('div',{class:'kt-hint',role:'status'});
+      const submit = el('button',{class:'kt-submit',onclick:check},'Kiểm tra');
+      // Chromium đôi khi bỏ click ngay sau một thao tác kéo cảm ứng.
+      submit.onpointerup = e => {
+        if (e.pointerType === 'touch' && document.elementFromPoint(e.clientX,e.clientY) === submit) check();
+      };
+      const board = div('board',el('div',{class:'kt-title'},art(game.hero),game.name),
+        div('body',phrase,bank),hint,submit);
+      board.setAttribute('role','group');
+      board.setAttribute('aria-label',game.name);
+      function slot(i) {
+        const b = el('button',{class:'kt-hole',onclick:()=>place(i)});
+        holes.push(b);
+        return b;
+      }
+      if (order) phrase.append(div('lead',q),div('order',slots.map((_,i)=>slot(i))));
+      else q.split('___').forEach((part,i)=>{ if(i) phrase.append(slot(i-1)); phrase.append(part); });
+      const deck = shuffle(tiles.map((_,i)=>i));
+      if (deck.every((v,i)=>tiles[v]===tiles[i])) deck.push(deck.shift());
+      for (const i of deck) {
+        const b = buttons[i] = el('button',{class:'kt-tile'},tiles[i]);
+        b.onpointerdown = e => begin(e,i);
+        b.onclick = e => { if(e.detail===0 && !locked && !slots.includes(i)) select(i); };
+        b.oncontextmenu = e => e.preventDefault();
+        bank.append(b);
+      }
+      scene.append(board);
+      function render() {
+        holes.forEach((b,i)=>{
+          const word = tiles[slots[i]];
+          b.textContent = word ?? String(i+1);
+          b.className = 'kt-hole'+(word?' filled':'');
+          b.setAttribute('aria-label','Ô '+(i+1)+(word?' · '+word:' trống'));
+        });
+        buttons.forEach((b,i)=>{
+          b.disabled = slots.includes(i);
+          b.setAttribute('aria-pressed',String(selected===i));
+        });
+        submit.disabled = slots.includes(null);
+        hint.textContent = selected!==null ? 'Chạm ô cần điền' : submit.disabled ?
+          'Kéo thẻ vào ô hoặc chạm thẻ rồi chạm ô.' : 'Chạm thẻ trong ô để lấy lại.';
+      }
+      function select(i) {
+        selected = selected===i ? null : i;
+        SFX.tick();
+        render();
+      }
+      function place(i) {
+        if (locked || drag || Stage.paused) return;
+        slots[i]=selected;
+        selected=null;
+        SFX.pop();
+        render();
+      }
+      function target(e) {
+        return holes.indexOf(document.elementFromPoint(e.clientX,e.clientY));
+      }
+      function begin(e,i) {
+        if (locked || drag || !e.isPrimary || e.button!==0 || Stage.paused) return;
+        const b = buttons[i];
+        e.preventDefault();
+        b.setPointerCapture(e.pointerId);
+        drag = {id:e.pointerId};
+        let ghost;
+        function hover(pos) { holes.forEach((h,j)=>h.classList.toggle('over',pos===j)); }
+        b.onpointermove = p => {
+          if (p.pointerId!==drag.id) return;
+          if (!ghost && Math.hypot(p.clientX-e.clientX,p.clientY-e.clientY)<6) return;
+          if (!ghost) {
+            ghost = div('ghost',tiles[i]);
+            scene.append(ghost);
+          }
+          ghost.style.left=p.clientX+'px';
+          ghost.style.top=p.clientY+'px';
+          hover(target(p));
+        };
+        cancel = () => {
+          ghost?.remove();
+          hover(-1);
+          drag=null;
+          b.onpointermove=b.onpointerup=b.onlostpointercapture=b.onpointercancel=null;
+          cancel=()=>{};
+        };
+        b.onpointercancel=b.onlostpointercapture=cancel;
+        b.onpointerup = p => {
+          if (p.pointerId!==drag.id) return;
+          const dest=target(p);
+          cancel();
+          if(dest>=0) { selected=i; place(dest); }
+          else if(!ghost) select(i);
+        };
+      }
+      function check() {
+        if(locked || drag || Stage.paused || slots.includes(null)) return;
+        locked=true;
+        const ok = slots.every((s,i)=>tiles[s]===tiles[i]);
+        holes.forEach((b,i)=>b.classList.add(tiles[slots[i]]===tiles[i]?'yes':'no'));
+        const {multiplier} = Stage.hit(ok,{target:submit});
+        const points = retry ? 1 : 2*multiplier;
+        hint.textContent = ok ? 'Chính xác! +'+points+' ★' : 'Thử lại các ô màu đỏ nhé!';
+        if (!ok) {
+          retry=true;
+          Stage.later(()=>{
+            slots.forEach((s,i)=>{if(tiles[s]!==tiles[i]) slots[i]=null;});
+            locked=false;
+            render();
+          },1000);
+          return;
+        }
+        score+=points;
+        hud();
+        Stage.later(()=>{
+          board.remove();
+          round++;
+          track.style.setProperty('--progress',100*round/items.length+'%');
+          hero.classList.add('jump');
+          Stage.burst(hero);
+          Stage.later(()=>{
+            hero.classList.remove('jump');
+            if(round===items.length) Stage.finish({title:'Về đích!',detail:items.length+' câu hoàn thành · '+score+' sao',score});
+            else show();
+          },1150);
+        },750);
+      }
+      render();
+    }
+    hud();
+    Stage.later(show,600);
+  }
+  const styles = `
+.kt-scene{position:absolute;inset:0;background:center/cover;display:grid;place-items:center;padding:var(--stage-top) 3vw max(17vh,var(--stage-bottom));color:#203758;user-select:none;-webkit-user-select:none}
+.kt-scene *{box-sizing:border-box;min-width:0}
+.kt-track{position:absolute;left:13%;right:13%;bottom:5%;height:14px;border-radius:24px;background:#fff6ca;border:3px solid white;box-shadow:0 4px 0 #75453244}
+.kt-track:before{content:"";display:block;border-radius:inherit;width:var(--progress,0%);height:100%;background:#ffa825;transition:width .85s}
+.kt-hero,.kt-goal{position:absolute;bottom:0;width:min(16vh,22vw);height:min(16vh,22vw);transform:translateX(-50%);filter:drop-shadow(0 5px 2px #48252533)}
+.kt-hero{left:var(--progress,0%);transition:left .85s}
+.kt-goal{left:100%}
+.kt-hero img,.kt-goal svg,.kt-goal img{width:100%;height:100%;object-fit:contain}
+.kt-hero.jump img{animation:kt-hop .46s ease-in-out 2}
+.kt-board{width:min(900px,94vw);position:absolute;top:43%;transform:translateY(-45%);max-height:calc(80% - var(--stage-top));background:#fffdf4;border-radius:30px;border:5px solid white;box-shadow:0 7px 0 #d5e3e8,0 15px 45px #172c5344;text-align:center;padding:0 clamp(10px,2vw,32px) 18px;display:flex;flex-direction:column;align-items:center;animation:kt-in .28s ease-out}
+.kt-title{display:flex;align-items:center;justify-content:center;gap:8px;color:white;font-size:clamp(17px,2.2vw,28px);line-height:1.2;font-weight:900;background:var(--ink);padding:4px 20px;border-radius:0 0 22px 22px}
+.kt-title img{width:1.8em;height:1.8em;object-fit:contain}
+.kt-body{overflow:auto;overscroll-behavior:contain;width:100%;padding:clamp(12px,3vh,28px) 3px 6px;scrollbar-width:thin}
+.kt-phrase{font-size:clamp(22px,3.5vw,40px);font-weight:800;line-height:1.55;overflow-wrap:anywhere}
+.kt-bank,.kt-order{display:flex;gap:12px 9px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:16px}
+.kt-bank{background:#e4f5f4;padding:16px 8px 20px;border-radius:22px;border:2px solid #cce8e9}
+.kt-scene button,.kt-ghost{appearance:none;font:800 clamp(18px,2.5vw,30px)/1.2 "Segoe UI",sans-serif;color:#233653;border-radius:15px;cursor:pointer;min-height:48px;padding:8px clamp(10px,1.6vw,22px);overflow-wrap:anywhere;max-width:100%;touch-action:manipulation}
+.kt-scene .kt-tile,.kt-ghost{touch-action:none;background:linear-gradient(white,#fff7e2);border:2px solid #e6ac45;box-shadow:0 5px 0 #d69337;min-width:50px;-webkit-touch-callout:none}
+.kt-scene .kt-tile:disabled{opacity:.18;box-shadow:none;cursor:default;color:transparent}
+.kt-scene .kt-tile[aria-pressed=true],.kt-ghost{background:#ffe885;outline:3px solid #e08924}
+.kt-scene .kt-hole{vertical-align:middle;min-width:2.65em;color:#537994;border:2px dashed #6fa2c4;background:#e9f4ff;margin:4px 2px}
+.kt-scene .kt-hole.filled{background:#fff1bd;border:2px solid #e3b441;color:#253b5b}
+.kt-scene .kt-hole.yes,.kt-scene .kt-hole.over{background:#cbf9df;border-color:#008a65;color:#005d49}
+.kt-scene .kt-hole.no{background:#ffe1df;border-color:#d13947;color:#ad2034;animation:kt-shake .13s 4}
+.kt-ghost{position:fixed;z-index:10;pointer-events:none;transform:translate(-50%,-115%) rotate(-4deg);max-width:65vw}
+.kt-hint{font-size:clamp(15px,1.7vw,21px);font-weight:700;line-height:1.3;margin:6px 0 12px}
+.kt-scene .kt-submit{background:#007969;color:white;box-shadow:0 5px #00574c;border:0;padding-inline:2em}
+.kt-scene .kt-submit:disabled{background:#dae3e5;color:#546973;box-shadow:0 4px #bfced3;cursor:default}
+@keyframes kt-hop{50%{transform:translateY(-45%) rotate(10deg)}}
+@keyframes kt-shake{50%{transform:translateX(5px)}}
+@keyframes kt-in{from{opacity:0;scale:.92}}
+@media(max-height:600px){
+.kt-board{top:calc(50% + 24px);transform:translateY(-50%);max-height:calc(100% - var(--stage-top) - 12px);padding:6px 10px 10px;border-radius:20px}
+.kt-title{display:none}.kt-body{padding:2px 4px 6px}.kt-phrase{font-size:21px}
+.kt-bank,.kt-order{margin-top:6px}.kt-bank{padding:6px 4px 10px}
+.kt-scene button{font-size:18px;min-height:40px;padding-block:5px}.kt-hint{margin:2px 0 4px;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.kt-scene *{animation:none!important;transition:none!important}}
+`;
+})();
+
 (() => {
   const css = `
 .g-keoco-board{background:#a2dfff;--split:59%}
@@ -5103,7 +5365,7 @@ function artSvg(box, body, fit='xMidYMid meet') {
 
 // ===== Biểu tượng =====
 const iconSprites = {
-  grid:'star',bell:'bell-0',ladder:'climber',rope:'red-pull',balloon:'balloon-0',
+  tu:'book',so:'rabbit',thuTu:'turtle',grid:'star',bell:'bell-0',ladder:'climber',rope:'red-pull',balloon:'balloon-0',
   fish:'fish-0-smile',gift:'gift-0-closed',wheel:'wheel',check:'prop-dungsai',
   cards:'kitten',link:'prop-noicot',abc:'flower-idle',shuffle:'prop-xao',
   sort:'basket',timer:'prop-tinhnhanh',people:'guide-happy',pick:'wheel',score:'trophy',
@@ -5111,7 +5373,7 @@ const iconSprites = {
 const ICONS = Object.fromEntries(Object.entries(iconSprites).map(([name, sprite]) => [name, raster(sprite)]));
 ICONS.camera = '<svg viewBox="0 0 64 64" width="78%" aria-hidden="true"><path fill="#264562" d="M18 57l7-15h14l7 15z"/><rect x="10" y="52" width="44" height="7" rx="3.5" fill="#fff4ce"/><rect x="2" y="8" width="60" height="39" rx="14" fill="#213854" stroke="#fff4ce" stroke-width="3"/><circle cx="32" cy="27" r="15" fill="#74ded9"/><circle cx="32" cy="27" r="11" fill="#27488a"/><circle cx="32" cy="27" r="6" fill="#101831"/><circle cx="27" cy="22" r="4" fill="white"/><circle cx="53" cy="19" r="3" fill="#ffbd40"/></svg>';
 document.querySelector('.logo').insertAdjacentHTML('afterbegin', raster('book'));
-// ===== Danh mục 100 trò =====
+// ===== Danh mục trò chơi =====
 const PLAN = {
  lat: ['t3a', 'tdo', 'vtn', 'vdo', 'xcv', 'xct', 'kvn', 'eani'],
  chuong: ['t2a', 'tdo', 'vdo', 'xtd', 'kvn'],
@@ -5130,7 +5392,8 @@ const PLAN = {
  tinhnhanh: ['t1a', 't1b', 't2a', 't2b', 't3a', 't3b', 't5a'],
 };
 const SUBJ = s => s.startsWith('Toán') ? 'Toán' : s.startsWith('Tiếng Việt') ? 'Tiếng Việt' : s.startsWith('Tiếng Anh') ? 'Tiếng Anh' : s.startsWith('TNXH') ? 'TNXH' : 'Lịch sử & Địa lí';
-const GAMES = [];
+const GAMES = Object.entries(ENGINES).flatMap(([eng,E]) =>
+  (E.lessons || []).map(set => ({id:eng+'-'+set.id,eng,set,subj:SUBJ(set.sub)})));
 for (const [eng, ids] of Object.entries(PLAN)) for (const id of ids) { const s = ENGINES[eng].sort ? SORTS.find(x => x.id === id) : SETS.find(x => x.id === id); if (!s) throw 'thiếu bộ ' + id; GAMES.push({ id: eng + '-' + id, eng, set: s, subj: SUBJ(s.sub) }); }
 // ===== Bộ câu hỏi của cô =====
 function authoredItems(text) {
@@ -5164,7 +5427,7 @@ function clearScreen() {
 }
 function home(m) {
   const zones = [
-    ['catalog','Trò chơi hỏi đáp','100 trò ôn tập theo môn học','#e2f8d5'],
+    ['catalog','Trò chơi hỏi đáp',GAMES.length+' trò ôn tập theo môn học','#e2f8d5'],
     ['van-dong','Trò vận động bằng camera','20 trò · Có thể chơi bằng chuột','#d3f6fa'],
     ['goi-ten','Gọi tên ngẫu nhiên','20 kiểu gọi · Không lặp tên','#ffeed0'],
     ['photobooth','Chụp ảnh lớp mình','Ghép ảnh · Khung và sticker','#ffe1ee']
@@ -5228,11 +5491,11 @@ function play(m, gid, initialSet) {
       return new Set(word.includes(' ') ? word.split(' ') : [...word]).size >= 2;
     });
   };
-  const defaults = E.sort ? SORTS : SETS.filter(s => {
+  const defaults = E.lessons || (E.sort ? SORTS : SETS.filter(s => {
     if (E.num) return s.id.startsWith('t') && s.id !== 'tdo';
     if (g.eng === 'xao' || g.eng === 'doan') return s.gen ? s.id === g.set.id : wordAnswers(s);
     return true;
-  });
+  }));
   const fixed = E.team === 2 || g.eng === 'chuong' || g.eng === 'keoco';
   let count = fixed ? 2 : E.team ? Number(store.get('teams',2)) : 1;
   if (E.team && ![2,3,4].includes(count)) count = 2;
@@ -5806,7 +6069,7 @@ window.QuestionLibrary = (() => {
     'cam-ngontay': 'Dùng phép tính hai số có đáp án đúng là số nguyên từ 0 đến 5.',
     'cam-cuuchuong': 'Dùng phép nhân đúng, cả hai thừa số từ 2 đến 9.'
   };
-  const engines = ['cauca','keoco','lat','chuong','bong','leo','hopqua','vongquay','dungsai',
+  const engines = ['dientu','dienso','xepthe','cauca','keoco','lat','chuong','bong','leo','hopqua','vongquay','dungsai',
     'the','noicot','doan','xao','phanloai','tinhnhanh', ...Object.keys(cameras)];
   const clean = s => s.normalize('NFC').trim().replace(/\s+/g, ' ');
   const unusual = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b\u202a-\u202e\u2066-\u2069\ufeff\ufffd]/u;
@@ -5877,6 +6140,7 @@ window.QuestionLibrary = (() => {
   function parse(raw, kind = 'quiz', approved = false) {
     const text = raw.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
     const sep = delimiter(text);
+    const drag = kind === 'fill' || kind === 'order';
     const sort = kind === 'sort';
     const items = [], errors = [], suggestions = [], seen = new Map();
     let first = true;
@@ -5890,6 +6154,18 @@ window.QuestionLibrary = (() => {
       if (header && others.every(x => !x || /^(lựa chọn|phương án|đáp án|sai)/iu.test(x))) return;
       if (fields.some(s => unusual.test(s))) return fail('Có ký tự ẩn hoặc lỗi mã hóa. Kiểm tra tệp UTF-8.');
       if (!a && q.includes('｜')) return fail('Dùng dấu | để ngăn cột thay cho ｜.');
+      if (drag) {
+        const tiles = fields.slice(1);
+        while (tiles.length && !tiles.at(-1)) tiles.pop();
+        const n = kind === 'order' ? tiles.length : (q.match(/___/g) || []).length;
+        if (!q || tiles.some(t => !t)) return fail('Cần lời dẫn và các thẻ liền nhau.');
+        if (kind === 'fill' && (!n || n > tiles.length)) return fail('Dùng ___ cho mỗi ô và nhập đủ đáp án theo thứ tự.');
+        if (tiles.length < 2 || tiles.length > 8 || new Set(tiles).size < 2)
+          return fail('Cần 2 đến 8 thẻ, có ít nhất hai thẻ khác nhau. Nếu chỉ có một ô, thêm thẻ nhiễu.');
+        if (q.length > 300 || tiles.some(t => t.length > 48)) return fail('Tối đa 300 ký tự cho lời dẫn và 48 ký tự mỗi thẻ.');
+        items.push({line,q,tiles,n});
+        return;
+      }
       if (!q || !a) return fail(sort ? 'Cần cả thẻ và nhóm đích.' : 'Cần cả câu hỏi và đáp án đúng. Kiểm tra dấu ngăn cột.');
       if (seen.has(q)) return fail('Trùng ' + (sort ? 'thẻ' : 'câu hỏi') + ' với dòng ' + seen.get(q) + '.');
       seen.set(q,line);
@@ -5907,7 +6183,7 @@ window.QuestionLibrary = (() => {
       items.push({line,q,a,o:choices.length ? o : undefined,matchCase:folded.size < o.length});
     });
     if (!items.length && !errors.length) errors.push(sort ? 'Hãy nhập thẻ và nhóm.' : 'Hãy nhập ít nhất một câu hỏi.');
-    if (!sort && !errors.length && items.some(it => !it.o)) {
+    if (!drag && !sort && !errors.length && items.some(it => !it.o)) {
       const pool = new Map();
       for (const {a} of items) {
         if (!pool.has(answerKey(a))) pool.set(answerKey(a),a);
@@ -5936,6 +6212,15 @@ window.QuestionLibrary = (() => {
       const item = rows.find(bad);
       return item ? at(item,message) : '';
     };
+    if (set.kind === 'order' || eng === 'xepthe')
+      return set.kind === 'order' && eng === 'xepthe' ? '' : 'Dùng bộ Kéo thả · Xếp thứ tự cho trò Xếp thẻ.';
+    if (eng === 'dientu' || eng === 'dienso') {
+      if (set.kind === 'fill') return '';
+      if (set.kind !== 'quiz') return 'Chọn bộ Kéo thả · Điền ô.';
+      return check(it => !it.o || (it.q.match(/___/g) || []).length > 1,
+        'Mỗi câu cần ít nhất một đáp án sai. Nếu có nhiều ô, chọn bộ Kéo thả · Điền ô.');
+    }
+    if (set.kind === 'fill') return 'Bộ điền ô dùng cho hai trò Điền từ và Điền số.';
     if (eng === 'phanloai') {
       if (set.kind !== 'sort') return 'Chọn dạng Thẻ và nhóm khi soạn bộ phân loại.';
       return new Set(rows.map(it => it.a)).size < 2 ? at(rows[0],'Mọi thẻ đều thuộc nhóm “' + rows[0].a + '”. Thêm thẻ thuộc nhóm thứ hai.') : '';
@@ -6108,7 +6393,7 @@ window.QuestionLibrary = (() => {
       if (typeof id !== 'string' || ids.has(id) || typeof name !== 'string' || !name.trim() || typeof text !== 'string')
         throw Error('Sai thông tin bộ đề.');
       ids.set(id,uid('q'));
-      return {id:ids.get(id),name,text,kind:kind === 'sort' ? 'sort' : 'quiz',approved:approved === true};
+      return {id:ids.get(id),name,text,kind:['sort','fill','order'].includes(kind) ? kind : 'quiz',approved:approved === true};
     });
     const pins = source.pins.map(({name,setId,eng,teams}) => {
       if (typeof name !== 'string' || !name.trim() || !ids.has(setId) || !engines.includes(eng))
@@ -6134,6 +6419,12 @@ window.QuestionPicker = (() => {
   const lib = window.QuestionLibrary;
   const drafts = new Map();
   const sample = '7 × 8 = ? | 56 | 48 | 54 | 63\n7 × 6 = ? | 42 | 36 | 49 | 45\n7 × 9 = ? | 63 | 72 | 54 | 56\n7 × 4 = ? | 28 | 24 | 32 | 21\n7 × 3 = ? | 21 | 24 | 14 | 28\n7 × 5 = ? | 35 | 30 | 40 | 45';
+  const dragGuide = {
+    fill: ['Mỗi ô dùng 3 dấu gạch dưới ___. Sau dấu | ghi đáp án từ trái sang phải rồi thêm thẻ nhiễu. Dùng 2–8 thẻ. Ví dụ',
+      'Có công ___ sắt, có ngày nên ___. | mài | kim | may\n___ × 4 = 28 | 7 | 6 | 8'],
+    order: ['Ghi yêu cầu rồi ghi 2–8 thẻ theo đúng thứ tự, ngăn bằng dấu |. Trò chơi tự đảo thẻ. Ví dụ',
+      'Xếp từ bé đến lớn | 4 | 12 | 25 | 30\nVòng đời bướm từ trứng | Trứng | Sâu bướm | Nhộng | Bướm trưởng thành']
+  };
   const example = 'Mèo | Sống trên cạn\nCá chép | Sống dưới nước\nHươu | Sống trên cạn';
   const step = picking => el('div',{class:'qb-steps'},
     el('span',{class:!picking && 'current'},el('b',{},1),' Bộ câu hỏi'), ' → ',
@@ -6281,7 +6572,9 @@ window.QuestionPicker = (() => {
     const draft = drafts.get(id) || set || {};
     const title = el('input',{id:'qb-title',type:'text',placeholder:'Ví dụ: Bảng nhân 7',maxlength:80,value:draft.name || ''});
     const kind = el('select',{'aria-label':'Dạng bộ đề'},el('option',{value:'quiz'},'Câu hỏi và đáp án'),
-      el('option',{value:'sort',selected:draft.kind === 'sort'},'Thẻ và nhóm'));
+      el('option',{value:'sort',selected:draft.kind === 'sort'},'Thẻ và nhóm'),
+      el('option',{value:'fill',selected:draft.kind === 'fill'},'Kéo thả · Điền ô'),
+      el('option',{value:'order',selected:draft.kind === 'order'},'Kéo thả · Xếp thứ tự'));
     const rows = el('textarea',{id:'qb-rows',rows:6,spellcheck:'false','aria-label':'Nội dung bộ câu hỏi'},draft.text || '');
     const approved = el('input',{type:'checkbox',checked:draft.approved});
     const status = el('div',{role:'status'});
@@ -6294,6 +6587,7 @@ window.QuestionPicker = (() => {
     const qLabel = el('span'), aLabel = el('span');
     const wrongLabel = el('label',{},'Lựa chọn sai nếu có',wrong);
     const sort = () => kind.value === 'sort';
+    const sampleText = () => dragGuide[kind.value]?.[1] || (sort() ? example : sample);
     const read = () => ({id,name:title.value,text:rows.value,approved:approved.checked,kind:kind.value});
     function remember() { drafts.set(id,read()); }
     function report(text) { problem.textContent = text; }
@@ -6306,6 +6600,13 @@ window.QuestionPicker = (() => {
       rows.placeholder = sort() ? example : sample.split('\n').slice(0,2).join('\n');
       guide.textContent = sort() ? 'Thẻ | Nhóm đích. Cần ít nhất hai nhóm để chơi Phân loại nhanh.'
         : 'Câu hỏi | Đáp án đúng | Đáp án sai (tối đa 3, có thể để trống)';
+      const drag = dragGuide[kind.value];
+      single.hidden = !!drag;
+      guide.style.whiteSpace = 'pre-line';
+      if (drag) {
+        rows.placeholder = sampleText();
+        guide.textContent = drag.join('\n');
+      } else if (!sort()) guide.textContent += '\nĐể điền nhiều ô hoặc xếp thẻ, chọn dạng bộ đề Kéo thả.';
       const {items,errors,suggestions:proposals} = lib.parse(rows.value,kind.value);
       status.className = errors.length && rows.value.trim() ? 'qb-error' : 'qb-info';
       status.textContent = errors.length ? (rows.value.trim() ? errors.join('\n') : '') :
@@ -6366,7 +6667,7 @@ window.QuestionPicker = (() => {
       }});
     function submit(copy) {
       report('');
-      if (q.value.trim() || a.value.trim() || (!sort() && wrong.value.trim())) {
+      if (!single.hidden && (q.value.trim() || a.value.trim() || (!sort() && wrong.value.trim()))) {
         single.open = true;
         return report('Còn câu đang nhập. Bấm “Thêm câu” hoặc xóa các ô nhập lẻ trước khi lưu.');
       }
@@ -6386,7 +6687,7 @@ window.QuestionPicker = (() => {
       drafts.delete(id);
       pick(saved);
     }
-    const controls = row(btn('Tải mẫu',()=>download(sort() ? 'mau-phan-loai' : 'mau-cau-hoi',sort() ? example : sample)),
+    const controls = row(btn('Tải mẫu',()=>download(sort() ? 'mau-phan-loai' : 'mau-cau-hoi',sampleText())),
       btn('Tải bản sao',()=>download(title.value,rows.value)),
       id && btn('Lưu thành bản mới',()=>submit(true)));
     root.append(step(false),el('div',{class:'qb-layout'},
