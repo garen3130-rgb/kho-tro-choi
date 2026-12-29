@@ -13861,8 +13861,14 @@ function photoBooth(root) {
   // answer may go to the back of the unfinished deck, never earn a point.
   function camTurn(node, next, {correct, last, choice, defer}) {
     sfx.snap();
+    node.classList.add('cam-answered');
+    node.setAttribute('aria-hidden','true');
+    const board = node.closest('section');
+    if (board) board.inert = true;
     const layer = document.createElement('div');
     layer.className = 'cam-verdict';
+    layer.setAttribute('role','dialog');
+    layer.setAttribute('aria-label','Kết quả câu trả lời');
     const card = document.createElement('div');
     card.setAttribute('role','status');
     const title = document.createElement('strong');
@@ -13878,6 +13884,9 @@ function photoBooth(root) {
       button.addEventListener('click', () => {
         if (Stage.paused || !layer.isConnected) return;
         layer.remove();
+        if (board) board.inert = false;
+        node.classList.remove('cam-answered');
+        node.removeAttribute('aria-hidden');
         if (move && !correct) defer();
         next(move);
       });
@@ -13887,6 +13896,8 @@ function photoBooth(root) {
     if (correct || defer) action(last ? 'Xem kết quả' : 'Câu tiếp',true);
     layer.append(card);
     node.closest('.lhvd-game-box').append(layer);
+    layer.tabIndex = -1;
+    layer.focus({preventScroll:true});
   }
 
   // Count only fresh, matching camera samples. A brief dropout may pause
@@ -13947,16 +13958,23 @@ function photoBooth(root) {
       }
       lastSeen = now;
       const width = Math.max(.035,Math.abs(a.x-b.x));
-      const first = (a.y-u.y)/width, second = (b.y-v.y)/width;
+      // A waving child's palm can be above the shoulder while the wrist
+      // is still below it. Use the index knuckle too, if visible.
+      function lift(shoulder,wrist,tip) {
+        const wristLift = (shoulder.y-wrist.y)/width;
+        if (!APP.camera.easy || !tip || tip.visibility < .35 || wristLift < -.36) return wristLift;
+        return Math.max(wristLift, (shoulder.y-tip.y)/width);
+      }
+      const first = lift(a,u,p[19]), second = lift(b,v,p[20]);
       const [l,r] = a.x < b.x ? [first,second] : [second,first];
       if (!armed) {
-        rested = Math.max(l,r) < -.1 ? rested ?? now : undefined;
+        rested = Math.max(l,r) < -.42 ? rested ?? now : undefined;
         if (rested == null || now-rested < 100) return 'Hạ hai tay để bắt đầu';
         armed = true;
       }
-      const up = APP.camera.easy ? .035 : .12;
+      const up = APP.camera.easy ? -.15 : .12;
       const i = l > up && r > up ? (n === 3 ? 1 : -1)
-        : l > up && r < -.06 ? 0 : r > up && l < -.06 ? n-1 : -1;
+        : l > up && r < -.32 ? 0 : r > up && l < -.32 ? n-1 : -1;
       if (i >= 0) {
         hold.sample(i,now);
         return 'Giữ tay · Ô ' + (i+1);
@@ -14536,7 +14554,8 @@ function photoBooth(root) {
     const switchButton = find('[data-switch]');
     const demo = find('.b-demo');
     const goal = ctx?.custom ? ctx.questions().length : game.goal;
-    const quiz = game.id === "cam-damboc";
+    const quiz = game.id === 'cam-damboc';
+    const hybrid = ['cam-taodang','cam-xuyentuong','cam-hungsao'].includes(game.id);
     let answering = false;
     const api = ctx || APP;
     const sound = api.sfx || APP.sfx || {};
@@ -14721,8 +14740,7 @@ function photoBooth(root) {
       mount.removeAttribute('data-result');
       updateLabels();
       card.hidden = true;
-      controls.hidden = useCamera;
-      fallback.hidden = useCamera;
+      controls.hidden = fallback.hidden = useCamera && !hybrid;
       switchButton.hidden = !useCamera;
       feedback.hidden = false;
       feedback.textContent = useCamera ? game.cameraTip : game.manualTip;
@@ -14732,6 +14750,7 @@ function photoBooth(root) {
         time: () => elapsed, mount, questions: api.questions || APP.questions,
         custom:api.custom, review:api.review,
         manual: () => playing && !cameraMode && !Stage.paused && !answering,
+        canTap: () => playing && !Stage.paused && !answering,
         answered(node, next, verdict) {
           answering = true;
           if (score >= goal && cameraMode) {
@@ -14795,7 +14814,7 @@ function photoBooth(root) {
     }, {signal: events.signal});
 
     document.addEventListener('keydown', event => {
-      if (Stage.paused || answering || !playing || (cameraMode && !quiz) || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+      if (Stage.paused || answering || !playing || (cameraMode && !quiz && !hybrid) || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
       if (event.target?.matches('input, textarea, select, [contenteditable]')) return;
       if (activeGame.key?.(event.key)) event.preventDefault();
     }, {signal: events.signal});
@@ -15243,7 +15262,7 @@ window.LHVD_D_ART = {
         mode = nextMode;
         stage.dataset.mode = mode;
         controls.hidden = mode !== 'fallback';
-          round.modeChange?.();
+        round.modeChange?.();
         return;
       }
       mode = nextMode;
@@ -17928,7 +17947,7 @@ window.LHVD_D_ART = {
     desc: 'Giơ tay chọn đáp án. Găng tay ảo sẽ chạm đích giúp em!',
     accent: '#9bf2c2', goal: 5, seconds: 75,
     startTitle: 'Chạm đích mang đáp án',
-    guide: 'Giơ tay bên trái hoặc phải. Giơ cả hai tay để chọn ô giữa. Không cần đấm.',
+    guide: 'Giơ tay bên ô muốn chọn. Nếu có ô giữa, giơ cả hai tay. Không cần đấm.',
     cameraTip: 'Hạ tay rồi giơ tay chọn ô. Giữ 1 giây. Có thể bấm số trên ô.',
     manualTip: 'Chạm vào đích hoặc bấm phím số ghi trên đích.',
     demo(demo, art, p) {
@@ -18583,7 +18602,7 @@ window.LHVD_D_ART = {
       demo.append(LHVDMovementB.sprite(art[1], p + 'figure ' + p + 'demo-child'),
         LHVDMovementB.sprite(art[2], p + 'demo-star'));
     },
-    play({scene, fallback, art, prefix: p, indicate, manual}) {
+    play({scene, fallback, art, prefix: p, indicate, canTap}) {
       const {sprite, element, clamp, random, choices} = LHVDMovementB;
       const spots = [.19, .5, .81];
       const basket = sprite(art[1], p + 'basket ' + p + 'reaction');
@@ -18598,7 +18617,7 @@ window.LHVD_D_ART = {
         lane.tabIndex = -1;
         lane.setAttribute('aria-label', 'Di chuyển vào làn ' + (i + 1));
         lane.style.left = (position * 100) + '%';
-        lane.addEventListener('click', () => { if (manual()) choose(i); });
+        lane.addEventListener('click', () => { if (canTap()) pick(i); });
         scene.append(lane);
       });
       scene.append(star, basket);
@@ -18610,7 +18629,12 @@ window.LHVD_D_ART = {
       scene.append(twin);
       let current = .5, chosen = 1, lane = random(3);
       let nextAt = 0, fallingAt = null, count = 0, inLaneAt = null;
-      const buttons = choices(fallback, p + 'action', names, i => { if (manual()) choose(i); });
+      const buttons = choices(fallback, p + 'action', names, i => { if (canTap()) pick(i); });
+      let override = false;
+      function pick(i) {
+        override = i === lane && fallingAt !== null;
+        choose(i);
+      }
       choose(1);
       function choose(i) {
         chosen = i;
@@ -18619,7 +18643,7 @@ window.LHVD_D_ART = {
       const surprise = 2 + random(3);
       return {
         tick(now, dt, points, camera) {
-          if (camera) {
+          if (camera && !override) {
             const [ls, rs,,, a, b] = points.slice(11,17);
             if (!ls || !rs || !a || !b) { inLaneAt = null; return; }
             const reach = (a.x + b.x - ls.x - rs.x) / (2 * Math.max(.045, Math.abs(ls.x - rs.x)));
@@ -18635,7 +18659,7 @@ window.LHVD_D_ART = {
             if (now < nextAt) return;
             fallingAt = now;
             inLaneAt = null;
-            lane = (lane + 1 + random(2)) % 3;
+            lane = ((count ? lane : 1) + 1 + random(2)) % 3;
             star.hidden = false;
             twin.hidden = count % 6 !== surprise;
             star.style.left = spots[lane] * 100 + '%';
@@ -18653,6 +18677,7 @@ window.LHVD_D_ART = {
             if (ready && !twin.hidden) Stage.badge?.('Thợ săn sao đôi');
             indicate(true,twin.hidden ? 'Hứng trúng rồi!' : 'Bắt được sao đôi!');
             delete lanes[lane].dataset.target;
+            override = false;
             count++;
             nextAt = now + 260;
             fallingAt = null;
@@ -18661,12 +18686,12 @@ window.LHVD_D_ART = {
         },
         key(key) {
           if (key === 'ArrowLeft' || key === 'ArrowRight') {
-            choose(clamp(chosen + (key === 'ArrowLeft' ? -1 : 1), 0, 2));
+            pick(clamp(chosen + (key === 'ArrowLeft' ? -1 : 1), 0, 2));
             return true;
           }
           const index = ['1', '2', '3'].indexOf(key);
           if (index < 0) return false;
-          choose(index);
+          pick(index);
           return true;
         },
       };
@@ -19452,9 +19477,6 @@ window.LHVD_D_ART = {
           progress.value = (stamp-since) / 850;
           APP.fillChoice(cards,bin,progress.value);
           if (progress.value >= 1) {
-            blocked = bin;
-            until = stamp + 480;
-            lost(stamp);
             choose(bin);
           }
         },
@@ -19614,7 +19636,7 @@ window.LHVD_D_ART = {
         demo.append(img);
       }
     },
-    play({scene, fallback, art, prefix: p, indicate, time, manual}) {
+    play({scene, fallback, art, prefix: p, indicate, time, manual, canTap}) {
       const {element, sprite, choices, random} = LHVDMovementB;
       const letters = ['A', 'T', 'Y'];
       const tips = ['Chụm tay trên đầu', 'Dang hai tay ngang vai', 'Giơ tay thành chữ V'];
@@ -19629,7 +19651,7 @@ window.LHVD_D_ART = {
       const letter = element('strong', p + 'letter');
       const character = sprite(art[1], p + 'model ' + p + 'reaction');
       const meter = element('progress', p + 'meter');
-      meter.max = easy ? 240 : 360;
+      meter.max = 820;
       meter.value = 0;
       meter.setAttribute('aria-label', 'Thời gian giữ tư thế');
       scene.append(heading, letter, character, meter);
@@ -19646,7 +19668,6 @@ window.LHVD_D_ART = {
         feet.hidden = easy;
         feet.textContent = target === 0 ? 'Dang chân' : 'Khép chân';
         arms.dataset.ok = feet.dataset.ok = 'false';
-        meter.max = (easy ? 240 : 360) + (count >= 3 ? 80 : 0);
         character.src = art[target + 1];
       }
       show();
@@ -19665,7 +19686,7 @@ window.LHVD_D_ART = {
         }
       }
 
-      choices(fallback, p + 'action', ['Mẫu 1', 'Mẫu 2', 'Mẫu 3'], i => { if (manual()) complete(i); }, art.slice(1));
+      choices(fallback, p + 'action', ['Mẫu 1', 'Mẫu 2', 'Mẫu 3'], i => { if (canTap()) complete(i); }, art.slice(1));
       return {
         tick(now, dt, points, camera) {
           if (!camera) { limbs.hidden = meter.hidden = true; return; }
@@ -19721,13 +19742,13 @@ window.LHVD_D_ART = {
       shell.append(LHVDMovementB.sprite(art[1], p + 'figure'));
       demo.append(shell);
     },
-    play({scene, fallback, art, prefix: p, indicate, manual}) {
+    play({scene, fallback, art, prefix: p, indicate, manual, canTap}) {
       const {element, clamp, sprite, choices, random} = LHVDMovementB;
       const easy = APP.camera.easy !== false;
       const labels = ['Dang tay chân', 'Vòng tay trên đầu', 'Tay đặt lên gối'];
       const cues = easy ? ['Dang ngang tay', 'Vòng tay trên đầu', 'Đặt hai tay thấp gần đùi'] : labels;
       const hold = element('progress', p + 'hold');
-      hold.max = easy ? 210 : 340;
+      hold.max = 820;
       hold.value = 0;
       hold.setAttribute('aria-label', 'Giữ dáng');
       scene.append(hold);
@@ -19740,7 +19761,7 @@ window.LHVD_D_ART = {
       progress.max = 1;
       progress.setAttribute('aria-label', 'Khoảng cách đến tường');
       scene.append(wall, heading, progress);
-      let target = random(3);
+      let target = random(2); // Avoid accepting a relaxed stance on entry.
       let started = 0;
       let turn = 0;
       let selected = -1;
@@ -19749,7 +19770,7 @@ window.LHVD_D_ART = {
       const buttons = choices(fallback, p + 'action', labels, choose, art.slice(1));
 
       function choose(i) {
-        if (!manual() || passedAt !== null) return;
+        if (!canTap() || passedAt !== null) return;
         selected = i;
         buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === i)));
       }
@@ -19780,7 +19801,7 @@ window.LHVD_D_ART = {
           progress.value = 1 - approach;
           hold.hidden = !camera;
           let matching = selected === target;
-          if (camera) {
+          if (camera && selected < 0) {
             const [ls, rs,,, a, b] = points.slice(11,17);
             if (!ls || !rs || !a || !b) {
               started += dt;
@@ -19813,8 +19834,8 @@ window.LHVD_D_ART = {
           holdSince = matching ? (holdSince ?? now) : null;
           hold.value = holdSince === null ? 0 : now - holdSince;
           wall.dataset.ready = String(!!matching);
-          const pass = matching && (!camera || hold.value >= hold.max);
-          if (!camera && selected >= 0 && !pass) {
+          const pass = matching && (selected >= 0 || hold.value >= hold.max);
+          if (selected >= 0 && !pass) {
             selected = -1;
             indicate(false,'Chưa khớp. Chọn lại hình nhé!');
           }
@@ -21571,6 +21592,7 @@ window.LHVD_D_ART = {
       if (!stopped && (!quiz || !playing)) show();
     }
     function notifyLost(text) {
+      if (session.video.parentElement) session.video.parentElement.dataset.tracked = 'false';
       badge.dataset.lost = 'true';
       badge.textContent = text;
       for (const fn of listeners) fn({pose:[],hands:[],handedness:[],face:[],faceLandmarks:[],tracking:text,ready:false});
@@ -21582,7 +21604,7 @@ window.LHVD_D_ART = {
       const now = performance.now();
       const gap = now - (lastSample ?? now);
       const preview = session.video.parentElement;
-      if (preview) preview.dataset.tracked = String(frame.ready);
+      if (preview && preview.dataset.tracked !== String(frame.ready)) preview.dataset.tracked = String(frame.ready);
       lastSample = now;
       if (playing) {
         if (frame.ready) {
@@ -21609,7 +21631,8 @@ window.LHVD_D_ART = {
       const raised = frame.pose.some(p => [15,16].some(i => p[i]?.visibility >= .35 && p[i].y < p[i-4].y));
       const feedback = !ok ? frame.trial || frame.tracking :
         quiz && guide !== 'hand' ? (raised ? 'Đã thấy tay giơ lên ✓' : 'Đã thấy em ✓') : frame.tracking + ' ✓';
-      if (quiz) title.textContent = step > 1 ? 'Giơ tay lên nào!' : ok ? (guide === 'body'
+      if (quiz) title.textContent = step > 1 ? 'Giơ tay lên nào!' : ok ? (guide === 'hand'
+        ? 'Thấy câu hỏi thì hạ tay rồi giơ lại' : guide === 'body'
         ? 'Đứng thẳng để lấy mốc' : 'Hạ tay rồi chọn khi thấy câu hỏi') : instruction;
       if (status.textContent !== feedback) status.textContent = feedback;
       if (step !== shown) {
