@@ -606,9 +606,7 @@ body[data-screen=photobooth]{background:#122137}
 .pb button[aria-pressed=true]{background:#def8f2;border-color:#15968e;color:#005b55;box-shadow:inset 0 0 0 1px #15968e}
 .pb button:disabled{cursor:default;opacity:.52}
 .pb button.primary{background:#ffce50;border-color:#f7b539;box-shadow:0 3px 0 #de9037;color:#4a3207;font-weight:850;font-size:18px;padding:9px 25px}
-.pb button.save{background:var(--pb);border-color:var(--pb);color:white;flex:1}
 .pb button.primary:hover:enabled{background:#ffde78}
-.pb button.save:hover:enabled{background:#07877e}
 .pbRow,.pbTabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pbGrid{
   display:grid;height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;
@@ -637,7 +635,8 @@ body[data-screen=photobooth]{background:#122137}
 .pbControls{grid-area:actions;justify-content:center}
 .pb #pbTools{color:white;background:#ffffff1a;border-color:#ffffff66}
 .pb #pbTools:is(:hover,[aria-expanded=true]){background:#dcf9ff;color:#15344a}
-.pb #pbHint{grid-area:hint;color:#eff9ff;text-align:center;margin:0;line-height:1.2}
+.pbNotes{grid-area:hint}
+.pb #pbHint{color:#eff9ff;text-align:center;margin:0;line-height:1.2}
 .pb #pbHint:empty{display:none}
 .pbStrip{display:flex;justify-content:center;gap:8px;margin-top:8px}
 .pbStrip:not(:has(canvas)),.pbStrip:has(button:only-child):has(button:disabled){display:none}
@@ -734,13 +733,17 @@ body[data-screen=photobooth]{background:#122137}
 #pbCatalog canvas{display:block;width:100%;border-radius:12px;margin-bottom:8px}
 #pbCatalog button:hover{border-color:#e9ae37}
 #pbIntro #pbExample{position:static;max-width:40%;height:80%;background:#ffffff70}
-.pb #pbSave,.pb #pbLink{display:inline-flex;justify-content:center;align-items:center;border-radius:13px;background:#007269;color:white;text-decoration:none;min-height:44px;padding:8px 13px;font-weight:800;white-space:nowrap}
-.pb #pbSave:not([href]){opacity:.75}
 .pbExport{justify-content:center}
-#pbViewer{width:min(800px,96vw);max-width:96vw;max-height:96dvh;margin:auto;background:#fffdf9;color:#233a62;border:0;padding:14px;border-radius:18px;overscroll-behavior:contain}
-#pbViewer::backdrop{background:#071429d9}
-#pbViewer .pbRow{justify-content:space-between}
-#pbImage{display:block;max-width:100%;max-height:calc(92dvh - 172px);margin:10px auto;object-fit:contain;pointer-events:auto;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default;touch-action:auto}
+.pbExport a{display:inline-flex;justify-content:center;align-items:center;gap:5px;border-radius:13px;background:white;color:#193457;text-decoration:none;min-height:44px;padding:8px 12px;font-weight:800;white-space:nowrap;touch-action:manipulation;cursor:pointer}
+.pbExport #pbSave{min-width:120px;background:#ffce50;color:#4a3207;box-shadow:0 3px 0 #de9037;flex:1 0 auto;max-width:190px;font-size:16px}
+.pbExport #pbSave:hover{background:#ffde78}
+.pbExport a:focus-visible{outline:3px solid #f89330;outline-offset:2px}
+.pbExport #pbSave[aria-disabled]{opacity:.75;cursor:wait}
+.pbExport svg,#pbHelp svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
+#pbImage{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:auto;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default;touch-action:auto}
+#pbHelp{display:flex;align-items:center;justify-content:center;gap:6px;color:#ffeaac;font-size:14px;line-height:1.25;text-align:center}
+#pbHelp:has(span:empty){display:none}
+#pbHelp svg{width:26px;height:28px;stroke-width:1.5}
 @media(max-width:720px){
  #pbGallery header{flex-wrap:wrap;gap:6px;padding:10px}
  #pbGallery h2{flex:1 0 60%}
@@ -748,14 +751,17 @@ body[data-screen=photobooth]{background:#122137}
  #pbCatalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px}
  #pbCatalog button{font-size:14px}
  #pbIntro #pbExample{height:42%;max-width:90%}
- .pb #pbSave{font-size:14px;padding:6px 9px}
+ .pbExport a{font-size:14px;padding:6px 9px}
+ .pbControls:has(.pbExport:not([hidden])) .pbExport{flex-basis:100%}
+ .pb .pbExport #pbType{padding-inline:5px}
  .pbGrid:has(#pbDrawer:not([hidden])) #pbExample{display:none}
 }
 @media(max-height:520px){
  #pbGallery header{padding:6px 10px}
  #pbCatalog{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;padding:10px}
  .pbGrid:has(#pbDrawer:not([hidden])) #pbExample{display:none}
- #pbViewer{padding:8px}
+ #pbHelp{font-size:13px}
+ #pbHelp svg{height:20px}
 }
 
 #pbCatalog{grid-auto-rows:max-content}
@@ -767,7 +773,12 @@ body[data-screen=photobooth]{background:#122137}
  #pbReturn{grid-column:2;grid-row:1;justify-self:end}
  #pbSearch,#pbCategory{width:100%;grid-row:2}
 }
-
+@media(max-width:370px){
+ .pb .pbExport #pbSave,.pb .pbExport a,.pb .pbExport button{padding-inline:6px;font-size:13px}
+ .pbExport #pbSave{min-width:0}
+ .pbExport svg{display:none}
+ .pb .pbExport #pbType{padding-inline:2px;font-size:13px}
+}
 
 .new-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}
 .new-grid .featured{grid-template:clamp(68px,7vw,92px) 1fr / minmax(0,1fr)}
@@ -12168,6 +12179,7 @@ function photoBooth(root) {
     <div class="pbCard">
       <div class="pbStage">
         <canvas id="pbPreview" hidden></canvas><canvas id="pbLive" hidden></canvas><canvas id="pbPrint" hidden></canvas>
+        <img id="pbImage" hidden alt="Ảnh lớp mình đã ghép khung">
         <div id="pbIntro">
           <canvas id="pbExample"></canvas>
           <div><h1 id="pbTitle"></h1>
@@ -12225,19 +12237,25 @@ function photoBooth(root) {
       <button id="pbStop">Tắt camera</button>
       <button id="pbBack">Về camera</button><button id="pbResult">Xem ảnh ghép</button>
       <div class="pbRow pbExport" hidden>
-        <select aria-label="Định dạng" id="pbType"><option>PNG</option><option>JPG</option></select>
-        <a id="pbSave">Tải ảnh</a><button hidden id="pbShare">Lưu / Chia sẻ</button>
-        <button id="pbOpen">Mở ảnh lớn</button>
+        <a id="pbSave" target="_blank" rel="noopener" role="button" tabindex="0">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+          <span>Đang tạo ảnh…</span>
+        </a>
+        <a id="pbLink" target="_blank" rel="noopener" hidden>Tải tệp</a>
+        <button id="pbOpen" disabled>Mở ảnh</button>
+        <select aria-label="Định dạng" id="pbType"><option>JPG</option><option>PNG</option></select>
       </div>
     </div>
-    <p id="pbHint" role="status"></p>
-  </div>
-  <dialog id="pbViewer">
-    <div class="pbRow"><strong>Nhấn giữ ảnh để lưu</strong><button id="pbClose">Đóng</button></div>
-    <p id="pbHelp"></p>
-    <img id="pbImage" alt="Ảnh ghép lớp mình">
-    <div class="pbRow"><a id="pbLink">Tải tệp ảnh</a><button id="pbSend" class="save">Lưu / Chia sẻ</button></div>
-  </dialog>`;
+    <div class="pbNotes">
+      <div id="pbHelp" hidden>
+        <svg viewBox="0 0 28 30" aria-hidden="true"><circle cx="10" cy="7" r="6" fill="#ffc956" stroke="none"/>
+          <path d="M10 16V7a2 2 0 0 1 4 0v6m0-2q4-2 4 2v1q4-2 4 2q4 0 3 5l-2 7H11l-7-9q-1-4 3-3l3 3v-4" fill="#ffdfbe" stroke="#623e35"/>
+        </svg>
+        <span></span>
+      </div>
+      <p id="pbHint" role="status"></p>
+    </div>
+  </div>`;
   root.append(sheet);
   const q=s=>sheet.querySelector(s), id=s=>q('#pb'+s);
   const live=id('Live'), print=id('Print'), stage=q('.pbStage'), badge=q('.pbBadge');
@@ -12373,7 +12391,7 @@ function photoBooth(root) {
       if(disposed){t.close();return}
       tracker=t;
       id('Model').textContent='Đang tìm khuôn mặt…';
-      if(!stream&&shots.length&&!viewer.open){
+      if(!stream&&shots.length){
         shots.forEach((shot,i)=>{shot.group=detect(shot.src,true);thumb(i)});
         refresh();
       }
@@ -12500,7 +12518,7 @@ function photoBooth(root) {
   function compose(full){
     const {width,height}=shots[0].src,fit=fitted(width,height),frame=fit,slot=fit.slots[0];
     // Keep both sides and total area within mobile canvas limits.
-    const cap=full?4096:1450;
+    const cap=full?(layout===1?3200:2048):1450;
     const outputWidth=Math.floor(Math.min(full?Math.max(frame.width,width*frame.width/slot.w):1000,
       cap,cap*frame.width/fit.height));
     const images=shots.slice(0,count()).map(shot=>{
@@ -12571,7 +12589,7 @@ function photoBooth(root) {
     id('Delay').hidden=busy||result||edit;
     id('Format').hidden=busy||result||edit;
     id('Format').selectedIndex=layout;
-    live.hidden=result||!active;print.hidden=!result;
+    live.hidden=result||!active;print.hidden=!result;image.hidden=true;
     id('Intro').hidden=active;
     tools.disabled=busy;
     if(busy)showTools(false);
@@ -12580,9 +12598,11 @@ function photoBooth(root) {
     id('Back').hidden=result||(!edit&&!busy&&retake<0);
     id('Back').textContent=busy?'Hủy':retake>=0?'Quay lại':'Chụp bộ mới';
     id('Shoot').hidden=busy||!active;
+    id('Shoot').classList.toggle('primary',!ready||(!result&&!edit));
     id('Shoot').textContent=edit||retake>=0?'Chụp lại tấm '+((edit?current:retake)+1):result?'Chụp bộ mới':'Chụp '+count()+' tấm';
     id('Result').hidden=!ready||result||busy;
     q('.pbExport').hidden=!ready||busy||(!result&&!edit);
+    id('Help').hidden=!result;
     badge.hidden=!active||result;
 
     if(!busy)badge.textContent=edit?'Tấm '+(current+1):retake>=0?'Chụp lại tấm '+(retake+1):'● Trực tiếp';
@@ -12602,7 +12622,7 @@ function photoBooth(root) {
     ['Beauty','Frame','Decor'].forEach((k,i)=>id(k).hidden=i!==tab);
     id('Chosen').textContent='Khung đang chọn · '+themes[theme].name;
     slider(id('Light'),style().light);slider(id('Soft'),style().soft);slider(id('Eyes'),style().eyes);
-    msg(!active?'':result?'Chạm từng tấm để chỉnh ảnh hoặc chụp lại. Nhớ tải ảnh trước khi rời trang.':
+    msg(!active?'':result?advice:
         edit?'Đang sửa riêng tấm '+(current+1)+'. Thay đổi được áp dụng ngay.':
         busy?'Nhìn vào camera và cười nhé!':'Đếm ngược '+id('Delay').value+' giây trước mỗi tấm.');
     adjust();refresh();
@@ -12811,80 +12831,165 @@ function photoBooth(root) {
     if(current<0&&!stream)start();else sync();
   };
   id('Result').onclick=()=>{stop();current=retake=-1;result=true;selection=null;tab=1;sync()};
-  // Encode before the tap. Safari requires the share call inside a user gesture.
-  const viewer=id('Viewer'),save=id('Save'),link=id('Link'),image=id('Image');
-  const embedded=/Zalo|FBAN|FBAV|FB_IAB|Instagram/i.test(navigator.userAgent);
-  const advice=embedded?'Trong Zalo hoặc Facebook, chạm ⋯ rồi chọn Mở bằng Safari hoặc Chrome. Nếu cần, mở trang ở đó trước khi chụp.':'';
+  // Keep an ordinary image on the page even if a WebView drops blob downloads.
+  const save=id('Save'),link=id('Link'),image=id('Image'),openButton=id('Open');
+  const title=save.querySelector('span'),ua=navigator.userAgent;
+  const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const android=/Android/i.test(ua);
+  const embedded=/Zalo|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|Instagram|; wv\)/i.test(ua);
+  const advice=embedded?'Zalo/Facebook có thể chặn lưu. Chọn ⋯ → Mở bằng '+(ios?'Safari':'Chrome')+' trước khi chụp.':'';
   if(embedded)id('Info').textContent=advice;
-  let readyFile,objectURL,revision=0,encodeTimer;
+  const hold=ios?'Nhấn giữ ảnh → Lưu vào Ảnh':android?'Nhấn giữ ảnh → Tải hình ảnh xuống':'Nhấn chuột phải vào ảnh → Lưu hình ảnh thành…';
+  const help=id('Help').querySelector('span');
+  let readyFile,objectURL,usedURL,revision=0,encodeTimer;
   function retire(){
     const old=objectURL;
-    if(old)setTimeout(()=>URL.revokeObjectURL(old),60000);
-    objectURL=readyFile=null;
+    if(old){
+      if(old===usedURL)setTimeout(()=>URL.revokeObjectURL(old),60000);
+      else URL.revokeObjectURL(old);
+    }
+    objectURL=readyFile=usedURL=null;
+    image.hidden=true;
+    image.onload=null;
     image.removeAttribute('src');
     for(const a of [link,save])a.removeAttribute('href');
+    link.hidden=true;
+    openButton.disabled=true;
   }
+  const asDataURL=blob=>new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
   function prepare(){
     clearTimeout(encodeTimer);
     const version=++revision;
+    const stale=()=>disposed||version!==revision||(!result&&current<0);
     retire();
-    save.textContent='Đang tạo ảnh…';
-    id('Share').hidden=id('Send').hidden=true;
-    id('Open').disabled=true;
+    print.hidden=!result;
+    title.textContent='Đang tạo ảnh…';
+    save.setAttribute('aria-disabled','true');
+    help.textContent='';
+    if(result)msg(advice);
     encodeTimer=setTimeout(async()=>{
-      let out;
-      const ext=id('Type').value.toLowerCase(),mime=ext==='png'?'image/png':'image/jpeg';
-      const encode=c=>new Promise(resolve=>c.toBlob(resolve,mime,.95));
+      if(stale()||!complete())return;
+      const ext=id('Type').value.toLowerCase(),jpg=ext==='jpg',mime=jpg?'image/jpeg':'image/png';
+      const encode=(c,quality)=>new Promise(resolve=>c.toBlob(resolve,mime,quality));
+      const fits=b=>b?.size&&b.type===mime&&(!jpg||b.size<2000000);
+      let out,blob;
       try{
-        if(disposed||!complete())return;
-        let blob;
         try{
           out=compose(true);
-          blob=await encode(out);
+          blob=await encode(out,.91);
+          if(!stale()&&blob&&jpg&&!fits(blob))blob=await encode(out,.80);
         }catch{}finally{if(out)out.width=out.height=1}
-        if(disposed||version!==revision)return;
-        const reduced=!blob?.size;
-        if(reduced)blob=await encode(compose(false));
-        if(disposed||version!==revision)return;
-        if(!blob?.size)throw Error();
+        if(stale())return;
+        const reduced=!fits(blob);
+        if(reduced){
+          const small=result?print:compose(false);
+          try{blob=await encode(small,.84)}catch{blob=null}
+          if(stale())return;
+          if(!fits(blob)){
+            const data=small.toDataURL(mime,.78);
+            if(!data.startsWith('data:'+mime+';base64,'))throw Error();
+            const bytes=Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0));
+            blob=new Blob([bytes],{type:mime});
+          }
+        }
+        if(stale())return;
+        if(!fits(blob))throw Error();
         const name='Lop-minh-'+Date.now()+'.'+ext;
-        objectURL=URL.createObjectURL(blob);
-        for(const a of [link,save]){a.download=name;a.href=objectURL}
-        image.src=objectURL;
+        try{objectURL=URL.createObjectURL(blob)}catch{}
+        // Prefer embedded bytes for long-press and the separate tab. A failed
+        // preview must not disable a valid file download or native share.
+        const data=await asDataURL(blob).catch(()=>null);
+        if(stale())return;
+        if(!data&&!objectURL)throw Error();
+        for(const a of [link,save]){a.download=name;a.href=objectURL||data}
+        image.onload=()=>{
+          if(stale())return;
+          image.hidden=!result;
+          print.hidden=true;
+          help.textContent=hold;
+        };
+        image.src=data||objectURL;
+        // Prepare before the tap so Web Share receives a live user gesture.
         try{
-          readyFile=new File([blob],name,{type:mime});
-          if(navigator.share&&navigator.canShare?.({files:[readyFile]}))
-            id('Send').hidden=id('Share').hidden=false;
+          const file=new File([blob],name,{type:mime});
+          if(navigator.share&&navigator.canShare?.({files:[file]})){
+            readyFile=file;
+            link.hidden=false;
+          }
         }catch{}
-        save.textContent='Tải ảnh';
-        id('Open').disabled=false;
-        if(reduced)msg('Máy ít bộ nhớ. Ảnh được lưu theo kích thước xem trước.');
+        title.textContent='Lưu ảnh';
+        save.removeAttribute('aria-disabled');
+        openButton.disabled=false;
+        if(reduced&&result&&!advice)msg('Đang dùng ảnh nhỏ hơn để dễ lưu.');
       }catch{
-        save.textContent='Thử tạo lại';
-        msg('Chưa tạo được tệp ảnh. Thử chọn JPG.');
+        if(stale())return;
+        title.textContent='Thử tạo lại';
+        save.removeAttribute('aria-disabled');
+        msg('Chưa tạo được ảnh. '+(jpg?'Bấm Thử tạo lại.':'Hãy chọn JPG.'));
       }
     },120);
   }
-  function openViewer(){
-    if(!objectURL)return;
-    id('Help').textContent=advice||'Nếu máy không tự tải, nhấn giữ ảnh hoặc dùng nút chia sẻ và chọn Lưu ảnh.';
-    if(!viewer.open)viewer.showModal();
+  // A separate document with its own copy of the image, independent of blob URL lifetime.
+  function openImage(){
+    if(openButton.disabled)return;
+    let tab;
+    try{
+      tab=window.open('','_blank');
+      if(!tab)throw Error();
+      tab.opener=null;
+      const doc=tab.document;
+      doc.title='Ảnh lớp mình';
+      doc.documentElement.lang='vi';
+      const viewport=doc.createElement('meta');
+      viewport.name='viewport';viewport.content='width=device-width,initial-scale=1';
+      doc.head.append(viewport);
+      doc.body.style.cssText='margin:0;background:#122137;color:white;text-align:center;font:600 16px system-ui';
+      const hint=doc.createElement('p'),photo=doc.createElement('img');
+      hint.textContent=hold;
+      photo.alt=image.alt;photo.src=image.src;
+      photo.style.cssText='display:block;margin:auto;width:100%;max-height:88vh;object-fit:contain;-webkit-touch-callout:default';
+      doc.body.append(hint,photo);
+    }catch{
+      tab?.close();
+      if(!result)id('Result').click();
+      msg('Máy chặn mở trang mới. Hãy lưu trực tiếp trên ảnh.');
+    }
   }
-  save.onclick=e=>{
-    if(!objectURL){
-      e.preventDefault();
-      if(save.textContent==='Thử tạo lại')prepare();
+  openButton.onclick=openImage;
+  function direct(event){
+    if(!('download' in link)||event.defaultPrevented){
+      event.preventDefault();
+      openImage();
       return;
     }
-    // Keep the native download action and show a fallback even on silent WebView failures.
-    openViewer();
+    usedURL=objectURL;
+    // Downloads have no completion event. Keep the manual path visible for silent failures.
+    msg('Nếu chưa thấy tệp, chọn Mở ảnh rồi '+(ios||android?'nhấn giữ ảnh.':'nhấn chuột phải để lưu.'));
+  }
+  link.onclick=direct;
+  save.onkeydown=e=>{
+    if(e.key===' '||(e.key==='Enter'&&!save.hasAttribute('href'))){e.preventDefault();save.click()}
   };
-  id('Open').onclick=openViewer;
-  id('Close').onclick=()=>viewer.close();
-  id('Share').onclick=id('Send').onclick=async()=>{
-    if(!readyFile)return;
-    try{await navigator.share({files:[readyFile]})}
-    catch(e){if(e.name!=='AbortError')openViewer()}
+  save.onclick=async e=>{
+    if(!save.hasAttribute('href')){
+      e.preventDefault();
+      if(!save.hasAttribute('aria-disabled'))prepare();
+      return;
+    }
+    if(!readyFile){direct(e);return}
+    e.preventDefault();
+    const file=readyFile;
+    try{await navigator.share({files:[file]})}
+    catch(error){
+      if(disposed||readyFile!==file)return;
+      if(error?.name==='AbortError'){msg('Bạn có thể chọn Tải tệp hoặc Mở ảnh để lưu.');return}
+      try{link.click()}catch{openImage()}
+    }
   };
   id('Type').onchange=prepare;
   function pause(){
