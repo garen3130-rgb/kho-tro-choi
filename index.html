@@ -1659,6 +1659,22 @@ body:has(.t-cam-d-result:not([hidden]),[data-cam-kit="targets"][data-result]) .s
 #lhvd-view .t-cam-ngontay-card .t-cam-ngontay-gesture{position:relative;display:inline-block;vertical-align:middle;left:auto;bottom:auto;width:52px;margin-right:8px}
 #lhvd-view .t-cam-ngontay-card .t-cam-ngontay-gesture[hidden]{display:none}
 #lhvd-view .t-cam-d-statusbar .t-cam-d-metric:only-child{font-size:inherit;gap:6px}
+
+.cam-check{margin:auto}
+.cam-check .lhvd-actions{margin:0;gap:10px}
+.cam-check .lhvd-select{width:auto;max-width:100%;flex:1 1 145px}
+.cam-check .lhvd-status{font-size:clamp(21px,3vw,34px);line-height:1.2;text-align:center;background:#fff0cf;color:#80440e;padding:10px;border-radius:16px}
+.cam-check .lhvd-status[data-ready=true]{background:#c3f8df;color:#075345}
+.cam-check .cam-tech{display:block;text-align:center;font-size:14px;color:#38546a;margin:6px 0}
+.cam-check canvas{margin:auto;width:100%;max-height:46dvh;object-fit:contain}
+.cam-check .lhvd-test-preview+p{margin:10px auto;text-align:center}
+.cam-check details{margin-top:16px;line-height:1.5}
+.cam-check summary{cursor:pointer;font-weight:700}
+.cam-loading{position:absolute;bottom:var(--stage-bottom);left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:16px;font:bold clamp(16px,2vw,22px)/1.25 system-ui;background:#112849;color:white;pointer-events:none;text-align:center;z-index:10;width:max-content;max-width:95%}
+@media(prefers-reduced-motion:no-preference){
+  #lhvd-view .cam-verdict>div{animation:cam-in .24s ease-out}
+  @keyframes cam-in{from{opacity:0;transform:scale(.87)}}
+}
 </style>
 <style>.art-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}[hidden]{display:none!important}</style>
 <style id="stage-style">/* Always enabled, including when the motion gallery disables #quiz-style. */
@@ -2954,7 +2970,7 @@ body.stage-paused .st-effects *{animation-play-state:paused!important}
     <nav class="lhvd-nav" aria-label="Công cụ giáo viên">
       <a class="lhvd-btn" href="#lop">Danh sách lớp</a>
       <a class="lhvd-btn" href="#cau-hoi">Soạn câu hỏi</a>
-      <a class="lhvd-btn" href="#camera">Hướng dẫn camera</a>
+      <a class="lhvd-btn" href="#camera">Kiểm tra camera</a>
       <button class="lhvd-btn" id="lhvd-sound" type="button">Âm thanh</button>
     </nav>
   </div>
@@ -10229,7 +10245,7 @@ function home(m) {
     location.replace(url);
   }},'↻ Tải bản mới');
   m.append(el('div',{class:'row home-section',id:'cong-cu'},el('h2',{style:'margin:0'},'Công cụ lớp học'),
-    el('button',{class:'chip',onclick:()=>go('camera')},'Thử camera'),
+    el('button',{class:'chip',onclick:()=>go('camera')},'Kiểm tra camera'),
     location.hostname==='garen3130-rgb.github.io'&&renew),
     el('div',{class:'tools'},tools.map(([ic,n,d,c],i)=>
       el('button',{class:'gcard tool',style:'--c:'+c,onclick:()=>go('tool',i+1)},
@@ -13857,9 +13873,9 @@ function photoBooth(root) {
     };
   }
 
-  // Only an explicit teacher action releases a question. An incorrect
-  // answer may go to the back of the unfinished deck, never earn a point.
-  function camTurn(node, next, {correct, last, choice, defer}) {
+  // Advance once per answer. The stage owns the timer so pause, exit
+  // and replay also suspend or cancel a pending verdict.
+  function camTurn(node, next, {correct, last, choice, solution}) {
     sfx.snap();
     node.classList.add('cam-answered');
     node.setAttribute('aria-hidden','true');
@@ -13877,23 +13893,22 @@ function photoBooth(root) {
     detail.textContent = 'Đã chọn ' + choice;
     card.append(title,detail);
     layer.dataset.correct = String(correct);
-    function action(label, move) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = label;
-      button.addEventListener('click', () => {
-        if (Stage.paused || !layer.isConnected) return;
-        layer.remove();
-        if (board) board.inert = false;
-        node.classList.remove('cam-answered');
-        node.removeAttribute('aria-hidden');
-        if (move && !correct) defer();
-        next(move);
-      });
-      card.append(button);
+    if (!correct && solution != null) card.append(Object.assign(document.createElement('p'),{textContent:'Đáp án đúng · '+solution}));
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = last ? 'Xem kết quả' : 'Câu tiếp';
+    function advance() {
+      if (Stage.paused || !layer.isConnected) return;
+      Stage.cancel(timer);
+      layer.remove();
+      if (board) board.inert = false;
+      node.classList.remove('cam-answered');
+      node.removeAttribute('aria-hidden');
+      next();
     }
-    if (!correct) action('Thử lại',false);
-    if (correct || defer) action(last ? 'Xem kết quả' : 'Câu tiếp',true);
+    const timer = Stage.later(advance,1500);
+    button.addEventListener('click',advance);
+    card.append(button);
     layer.append(card);
     node.closest('.lhvd-game-box').append(layer);
     layer.tabIndex = -1;
@@ -13911,7 +13926,7 @@ function photoBooth(root) {
       paint(-1,0);
     }
     function sample(value, now) {
-      if (now-seen > 320) reset();
+      if (now-seen > 950) reset();
       if (value < 0) {
         previous = false;
         return;
@@ -13919,10 +13934,10 @@ function photoBooth(root) {
       if (value !== id) {
         id = value;
         elapsed = 0;
-      } else if (previous) elapsed += Math.min(180, now-seen);
+      } else if (previous) elapsed += Math.min(240, now-seen);
       previous = true;
       seen = now;
-      const progress = Math.min(1,elapsed/850);
+      const progress = Math.min(1,elapsed/(APP.camera.easy ? 600 : 760));
       paint(id,progress);
       if (progress >= 1) {
         reset();
@@ -13941,48 +13956,46 @@ function photoBooth(root) {
 
   // Coordinates already follow the mirrored preview. Pair each wrist
   // with its shoulder before sorting the sides as seen by the child.
+  function armGesture(p, n = 3) {
+    const [a,b] = p.slice(11,13);
+    if (!a || !b) return null;
+    const width = Math.max(.03,Math.abs(a.x-b.x));
+    function lift(i) {
+      const shoulder = p[i-4], wrist = p[i], elbow = p[i-2], tip = p[i+4];
+      const clear = (pt,t) => pt && (pt.visibility ?? 1) >= t && pt.x > 0 && pt.x < 1 && pt.y > 0 && pt.y < 1;
+      // A low elbow and a wrist below the crop indicate a resting arm.
+      // A raised arm needs a visible wrist or finger.
+      if (!clear(wrist,.29)) {
+        if (APP.camera.easy && shoulder.y > .59 && wrist?.y >= .98 && elbow?.y > shoulder.y+.18*width) return -1;
+        if (clear(elbow,.34) && elbow.y > shoulder.y+.24*width && wrist?.y > elbow.y) return -1;
+        if (clear(tip,.38) && tip.y < shoulder.y && clear(elbow,.32)) return (shoulder.y-tip.y)/width;
+        return null;
+      }
+      const h = (shoulder.y-wrist.y)/width;
+      return APP.camera.easy && clear(tip,.31) && h > -.42 ? Math.max(h,(shoulder.y-tip.y)/width) : h;
+    }
+    const x = lift(15), y = lift(16);
+    if (x == null || y == null) return null;
+    const [l,r] = a.x < b.x ? [x,y] : [y,x];
+    const up = APP.camera.easy ? -.17 : .10;
+    if (l < -.29 && r < -.29) return -1;
+    if (l > up && r > up) return n === 3 ? 1 : -2;
+    if (l > up && r < -.28) return 0;
+    if (r > up && l < -.28) return n-1;
+    return -2;
+  }
+
   function armChoice(select,paint) {
     const hold = dwell(select,paint);
-    let armed = false, rested, lastSeen;
-    function reset() {
-      armed = false;
-      rested = undefined;
-      hold.reset();
-    }
-    function sample(p,now,n) {
-      if (now-lastSeen > 650) reset();
-      const [a,b,,,u,v] = p.slice(11,17);
-      if (!a || !b || !u || !v) {
-        hold.sample(-1,now);
-        return 'Để máy thấy vai và hai tay';
-      }
-      lastSeen = now;
-      const width = Math.max(.035,Math.abs(a.x-b.x));
-      // A waving child's palm can be above the shoulder while the wrist
-      // is still below it. Use the index knuckle too, if visible.
-      function lift(shoulder,wrist,tip) {
-        const wristLift = (shoulder.y-wrist.y)/width;
-        if (!APP.camera.easy || !tip || tip.visibility < .35 || wristLift < -.36) return wristLift;
-        return Math.max(wristLift, (shoulder.y-tip.y)/width);
-      }
-      const first = lift(a,u,p[19]), second = lift(b,v,p[20]);
-      const [l,r] = a.x < b.x ? [first,second] : [second,first];
-      if (!armed) {
-        rested = Math.max(l,r) < -.42 ? rested ?? now : undefined;
-        if (rested == null || now-rested < 100) return 'Hạ hai tay để bắt đầu';
-        armed = true;
-      }
-      const up = APP.camera.easy ? -.15 : .12;
-      const i = l > up && r > up ? (n === 3 ? 1 : -1)
-        : l > up && r < -.32 ? 0 : r > up && l < -.32 ? n-1 : -1;
-      if (i >= 0) {
-        hold.sample(i,now);
-        return 'Giữ tay · Ô ' + (i+1);
-      }
-      hold.sample(-1,now);
+    function sample(p,now,n,repeat) {
+      const i = armGesture(p,n);
+      hold.sample(i == null || repeat ? -1 : i,now);
+      if (i == null) return 'Để máy thấy vai và khuỷu tay';
+      if (repeat) return 'Hạ tay rồi giơ lại để chọn';
+      if (i >= 0) return 'Giữ tay · Ô ' + (i+1);
       return n === 3 ? 'Giơ một tay hoặc cả hai · Giữ 1 giây' : 'Giơ một tay · Giữ 1 giây';
     }
-    return {sample,reset};
+    return {sample,reset:hold.reset};
   }
 
   function poseIcon(side) {
@@ -14110,18 +14123,79 @@ function photoBooth(root) {
     hands: ['HandLandmarker', 'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'],
     face: ['FaceLandmarker', 'face_landmarker/face_landmarker/float16/1/face_landmarker.task']
   };
+  const backupCDN = 'https://unpkg.com/@mediapipe/tasks-vision@0.10.14';
+  const forceReload = new URL(location.href).searchParams.has('v');
+  const assets = new Map();
+  // Timeouts include the response body. Do not leave Emscripten half
+  // initialised on a stalled CDN or cache a rejected dynamic import.
+  function fetchAsset(urls, type, status) {
+    const key = urls[0];
+    if (!assets.has(key)) assets.set(key, (async () => {
+      for (const [i,url] of urls.entries()) {
+        const abort = new AbortController();
+        const timeout = setTimeout(()=>abort.abort(),i ? 30000 : type === 'js' ? 5500 : 14000);
+        try {
+          if (i) status?.('Đang tải bộ nhận diện từ nguồn dự phòng…');
+          const res = await fetch(url,{signal:abort.signal,cache:forceReload || i ? 'reload' : 'default'});
+          if (!res.ok) throw new Error(String(res.status));
+          const data = new Uint8Array(await res.arrayBuffer());
+          if (data.length < 10000 || (type === 'wasm' && (data[0] !== 0 || data[1] !== 97)) ||
+              (type === 'model' && data[0] !== 80 && data[2] !== 80) ||
+              (type === 'js' && data[0] === 60)) throw new Error('Invalid data');
+          if (type === 'model') return data;
+          return URL.createObjectURL(new Blob([data],{type:type === 'js' ? 'text/javascript' : 'application/wasm'}));
+        } catch (err) {
+          if (i === urls.length-1) throw new Error(type === 'model' ? 'model' : 'vision',{cause:err});
+        } finally { clearTimeout(timeout); }
+      }
+    })().catch(e=>{assets.delete(key);throw e;}));
+    return assets.get(key);
+  }
   let visionPromise;
-  function loadVision() {
+  function loadVision(status) {
     const source = window.LHVD_VISION;
-    visionPromise ||= import(source?.module ?? cdn + '/vision_bundle.mjs').then(async vision => ({
-      vision,
-      fileset: source?.fileset ?? await vision.FilesetResolver.forVisionTasks(cdn + '/wasm')
-    })).catch(error => {
+    const asset = (path,type) => fetchAsset([cdn + path,backupCDN + path],type,status);
+    visionPromise ||= (async () => {
+      const vision = await import(source?.module ?? await asset('/vision_bundle.mjs','js'));
+      if (source?.fileset) return {vision,fileset:source.fileset};
+      const fileset = await vision.FilesetResolver.forVisionTasks('/wasm');
+      [fileset.wasmLoaderPath,fileset.wasmBinaryPath] = await Promise.all([
+        asset(fileset.wasmLoaderPath,'js'),asset(fileset.wasmBinaryPath,'wasm')
+      ]);
+      return {vision,fileset};
+    })().catch(error => {
       visionPromise = undefined;
       throw error;
     });
     return visionPromise;
   }
+  function model(kind,status) {
+    const path = models[kind][1], source = window.LHVD_VISION?.models?.[kind];
+    return fetchAsset(source ? [source] : [modelRoot + path,'https://mediapipe-models.storage.googleapis.com/'+path],'model',status);
+  }
+  function errorText(error) {
+    if (error.name === 'NotAllowedError') return 'Camera bị chặn. Cho phép Camera ở thanh địa chỉ rồi thử lại.';
+    if (error.name === 'NotFoundError') return 'Không tìm thấy camera. Kiểm tra kết nối rồi thử lại.';
+    if (error.message === 'model' || error.message === 'vision')
+      return 'Không tải được '+(error.message === 'model' ? 'mô hình' : 'bộ nhận diện')+'. Kiểm tra mạng rồi bấm Bật camera để thử lại.';
+    if (error.message === 'init') return 'Bộ nhận diện không chạy được. Thử Tải bản mới hoặc mở bằng Chrome hay Edge.';
+    if (!navigator.mediaDevices?.getUserMedia) return 'Mở trang bằng Chrome hoặc Edge qua HTTPS để dùng camera.';
+    return 'Chưa mở được camera. Đóng ứng dụng khác đang dùng camera rồi thử lại.';
+  }
+  let gpuAllowed;
+  function hardwareGPU() {
+    if (gpuAllowed != null) return gpuAllowed;
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true});
+      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      gpuAllowed = !!gl && !(ext && /SwiftShader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)));
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch { gpuAllowed = false; }
+    return gpuAllowed;
+  }
+  const skeleton = [[11,12],[11,13],[13,15],[15,19],[12,14],[14,16],[16,20],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+  const palmBones = [[0,5],[5,9],[9,13],[13,17],[17,0],[0,1],
+    ...[1,5,9,13,17].flatMap(i=>[[i,i+1],[i+1,i+2],[i+2,i+3]])];
 
   const clamp = n => Math.max(0, Math.min(1, n));
   // Only pose has a per-joint visibility score. Hand and face points can
@@ -14170,12 +14244,16 @@ function photoBooth(root) {
     function select(list, slot, now) {
       const last = locks[slot];
       // Do not release the lock merely because the menu stayed open.
-      const follow = last && (last.missing == null || now-last.missing < 2200);
+      // Let a larger player entering the middle take over from a
+      // bystander without switching on small changes in apparent size.
+      const takeover = !pair && last && Math.abs(last.x-.5) > .22 &&
+        list.some(c=>Math.abs(c.x-.5)<.16 && c.size>1.4*last.size);
+      const follow = !takeover && last && (last.missing == null || now-last.missing < (hand ? 480 : 1100));
       const center = pair ? (slot ? .75 : .25) : .5;
       let best, cost = Infinity;
       for (const c of list) {
         if (pair && (slot ? c.x < .52 : c.x > .48)) continue;
-        let rank = Math.abs(c.x-center) - Math.min(.4,c.size) * .72;
+        let rank = Math.abs(c.x-center) - Math.min(.48,c.size) * 1.25;
         if (follow) {
           const distance = Math.hypot(c.x-last.x, (c.y-last.y)*.72);
           const ratio = Math.abs(Math.log(c.size/last.size));
@@ -14217,21 +14295,11 @@ function photoBooth(root) {
           if (missing >= 0) issue = missing ? 'Bạn bên phải đưa tay vào khung' : 'Bạn bên trái đưa tay vào khung';
         }
       } else if (!matches.length) {
-        issue = hand ? 'Chưa thấy tay · Đưa tay gần hơn' : face ? 'Chưa thấy mặt · Nhìn thẳng' : 'Chưa thấy người · Đứng giữa khung';
+        issue = hand ? 'Chưa thấy tay · Đưa cả bàn tay vào giữa hình' : face ? 'Chưa thấy mặt · Nhìn thẳng' : 'Chưa thấy người · Đứng giữa khung';
       } else if (shooting) {
         if (!has(15) && !has(16)) issue = 'Đưa tay ném bóng vào khung';
       } else if (armQuiz) {
-        // If a wrist leaves the image, a visible bent elbow below
-        // the shoulder is not by itself proof that the hand is down.
-        for (const i of [15,16]) {
-          if (has(i)) continue;
-          const wrist = points[i], elbow = points[i-2];
-          if (!has(i-2) || !wrist || wrist.visibility < .26 || wrist.x <= 0 || wrist.x >= 1 ||
-              wrist.y >= 1 || (wrist.y === 0 && elbow.y > points[i-4].y)) {
-            issue = 'Đưa cả hai tay vào khung';
-            break;
-          }
-        }
+        if (armGesture(points) == null) issue = 'Lùi nhẹ, giơ tay ngang vai';
       } else if (guide === 'arms' && !has(15,16)) {
         issue = 'Lùi nhẹ để thấy cả hai tay';
       } else if (squat) {
@@ -14268,10 +14336,51 @@ function photoBooth(root) {
     const ink = canvas.getContext('2d');
     const subscribers = new Set();
     const trackers = {};
-    let stream;
+    let stream, delegate = 'CPU', rebuilding = false;
+    const status = text => { if (!stopped) options.status?.(text); };
+    const kinds = Object.keys(models).filter(kind => options[kind]);
+    const quiz = /^cam-(ngontay|dungsai|cuuchuong|damboc)$/.test(options.gameId);
+    function closeTrackers() {
+      for (const kind of Object.keys(trackers)) {
+        try { trackers[kind].close(); } catch {}
+        delete trackers[kind];
+      }
+    }
+    async function initialise(mode) {
+      delegate = mode;
+      const [{vision,fileset},...buffers] = await Promise.all([loadVision(status),...kinds.map(k=>model(k,status))]);
+      for (const [i,kind] of kinds.entries()) {
+        if (stopped) throw new DOMException('Đã đóng camera.', 'AbortError');
+        const tracker = await vision[models[kind][0]].createFromOptions(fileset,{
+          baseOptions:{modelAssetBuffer:buffers[i],delegate},
+          runningMode:'VIDEO',
+          ...(kind === 'pose' ? {numPoses:track ? 3 : options.numPoses ?? 2,
+            minPoseDetectionConfidence:quiz ? .32 : .38, minPosePresenceConfidence:quiz ? .34 : .4} : {}),
+          ...(kind === 'hands' ? {numHands:track ? 2 : options.numHands ?? 2,
+            minHandDetectionConfidence:quiz ? .30 : .34, minHandPresenceConfidence:quiz ? .34 : .38} : {}),
+          ...(kind === 'face' ? {numFaces:track ? 3 : 1,outputFaceBlendshapes:true} : {})
+        });
+        if (stopped) {
+          tracker.close();
+          throw new DOMException('Đã đóng camera.', 'AbortError');
+        }
+        trackers[kind] = tracker;
+      }
+    }
+    async function useCPU() {
+      gpuAllowed = false;
+      closeTrackers();
+      status('Đang chuyển bộ nhận diện sang CPU…');
+      await initialise('CPU');
+    }
+    function interrupted(error) {
+      if (stopped) return;
+      canvas.dispatchEvent(new CustomEvent('cameraerror',{detail:error}));
+      stop();
+    }
     let frame;
     let stopped = false;
-    let lastVideoTime = -1;
+    let lastImage = -1;
     let lastDetectionTime = -Infinity;
 
     // The palm detector downsamples the whole scene. When a distant hand
@@ -14316,7 +14425,7 @@ function photoBooth(root) {
       stream?.getTracks().forEach(track => track.stop());
       video.pause();
       video.srcObject = null;
-      Object.values(trackers).forEach(tracker => tracker.close());
+      closeTrackers();
       subscribers.clear();
       options.onStop?.();
     }
@@ -14324,8 +14433,12 @@ function photoBooth(root) {
     function update(now) {
       if (stopped) return;
       frame = requestAnimationFrame(update);
-      if (options.paused?.() || video.readyState < 2 || video.currentTime === lastVideoTime || now - lastDetectionTime < 45) return;
-      lastVideoTime = video.currentTime;
+      if (rebuilding || options.paused?.() || video.readyState < 2 || now - lastDetectionTime < 45) return;
+      // A live stream's playback clock can advance between camera frames.
+      // Prefer the number of decoded images where the browser reports it.
+      const image = video.getVideoPlaybackQuality?.().totalVideoFrames || video.currentTime;
+      if (image === lastImage) return;
+      lastImage = image;
       lastDetectionTime = now;
       let pose, hands, face;
       try {
@@ -14333,8 +14446,10 @@ function photoBooth(root) {
         hands = detectHand(now);
         face = trackers.face?.detectForVideo(video, now);
       } catch (error) {
-        stop();
-        canvas.dispatchEvent(new CustomEvent('cameraerror', { detail: error }));
+        if (delegate === 'GPU') {
+          rebuilding = true;
+          useCPU().then(()=>{ rebuilding = false; },interrupted);
+        } else interrupted(error);
         return;
       }
       const result = {
@@ -14355,11 +14470,26 @@ function photoBooth(root) {
         ink.restore();
         for (const [groups, color] of [[result.pose, '#71f5b4'], [result.hands, '#ffdf72'], [result.faceLandmarks.map(p => [p[33],p[263],p[1],p[61],p[291]]), '#71f5b4']]) {
           ink.fillStyle = color;
-          for (const group of groups) for (const point of group) {
-            if (!point || (point.visibility ?? 1) < .45 || point.x <= 0 || point.x >= 1 || point.y <= 0 || point.y >= 1) continue;
+          for (const group of groups) {
+            const visible = p => p && (p.visibility ?? 1) >= .29 && p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1;
+            ink.lineWidth = Math.max(2,canvas.width/255);
+            ink.strokeStyle = color;
             ink.beginPath();
-            ink.arc(point.x * canvas.width, point.y * canvas.height, 3, 0, Math.PI * 2);
-            ink.fill();
+            for (const [i,j] of group.length === 21 ? palmBones : group.length === 33 ? skeleton : []) {
+              if (!visible(group[i]) || !visible(group[j])) continue;
+              ink.moveTo(group[i].x*canvas.width,group[i].y*canvas.height);
+              ink.lineTo(group[j].x*canvas.width,group[j].y*canvas.height);
+            }
+            ink.stroke();
+            for (const point of group) {
+              if (!visible(point)) continue;
+              ink.beginPath();
+              ink.arc(point.x * canvas.width, point.y * canvas.height, Math.max(4,canvas.width/150), 0, Math.PI * 2);
+              ink.fill();
+              ink.strokeStyle = '#162e4e';
+              ink.lineWidth = 1.5;
+              ink.stroke();
+            }
           }
         }
       }
@@ -14372,39 +14502,32 @@ function photoBooth(root) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: 'user' }, width: { ideal: options.hands ? 1280 : 960 }, height: { ideal: options.hands ? 960 : 720 } }
+        video: { facingMode: { ideal: options.facing || APP.camera.facing }, width: { ideal: options.hands ? 1280 : 960 }, height: { ideal: options.hands ? 960 : 720 } }
       });
       if (stopped) {
         stream.getTracks().forEach(track => track.stop());
         throw new DOMException('Đã đóng trò chơi.', 'AbortError');
       }
+      stream.getVideoTracks()[0]?.addEventListener('ended',interrupted,{once:true});
       video.srcObject = stream;
       await video.play();
 
-      const kinds = Object.keys(models).filter(kind => options[kind]);
       if (kinds.length) {
-        const { vision, fileset } = await loadVision();
-        for (const kind of kinds) {
-          if (stopped) throw new DOMException('Đã đóng trò chơi.', 'AbortError');
-          const [type, path] = models[kind];
-          const source = window.LHVD_VISION?.models?.[kind];
-          const tracker = await vision[type].createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: source ?? modelRoot + path, delegate: 'CPU' },
-            runningMode: 'VIDEO',
-            ...(kind === 'pose' ? { numPoses: track ? 3 : options.numPoses ?? 2, minPoseDetectionConfidence:.38, minPosePresenceConfidence:.4 } : {}),
-            ...(kind === 'hands' ? { numHands: track ? 2 : options.numHands ?? 2, minHandDetectionConfidence:.34, minHandPresenceConfidence:.38 } : {}),
-            ...(kind === 'face' ? { numFaces: track ? 3 : 1, outputFaceBlendshapes: true } : {})
-          });
-          if (stopped) {
-            tracker.close();
-            throw new DOMException('Đã đóng trò chơi.', 'AbortError');
-          }
-          trackers[kind] = tracker;
+        status('Đang tải bộ nhận diện…');
+        try {
+          await initialise(quiz && hardwareGPU() ? 'GPU' : 'CPU');
+        } catch (error) {
+          if (stopped || ['model','vision'].includes(error.message)) throw error;
+          if (delegate !== 'GPU') throw new Error('init',{cause:error});
+          try { await useCPU(); }
+          catch (cause) { throw new Error('init',{cause}); }
         }
       }
 
       frame = requestAnimationFrame(update);
-      return { video, canvas, onFrame(callback) {
+      return { video, canvas, get delegate(){ return delegate; },
+        facing:stream.getVideoTracks()[0]?.getSettings().facingMode,
+        onFrame(callback) {
         if (!stopped) subscribers.add(callback);
         return () => subscribers.delete(callback);
       }, stop };
@@ -14421,15 +14544,15 @@ function photoBooth(root) {
     games[kind].push(game);
   }
   const APP = window.APP = {
-    names, questions, selectQuestions, camTurn, dwell, fillChoice, armChoice, poseIcon, fitFeed, answerKey, distractors, sfx, confetti, speak, teams,
+    names, questions, selectQuestions, camTurn, dwell, fillChoice, armChoice, armGesture, poseIcon, fitFeed, answerKey, distractors, sfx, confetti, speak, teams,
     camera: {
-      start: startCamera, guideFor,
+      start: startCamera, guideFor, errorText, facing:'user',
       easy: storage.read('lhvd-easy', true) !== false,
       hold(ms = 500) { return Math.round(ms * (APP.camera.easy ? .65 : .85)); },
       async photoTracker() {
       const {vision, fileset} = await loadVision();
       return vision.FaceLandmarker.createFromOptions(fileset, {
-        baseOptions: {modelAssetPath: modelRoot + models.face[1]},
+        baseOptions: {modelAssetBuffer: await model('face')},
         runningMode:'VIDEO', numFaces:6, minFaceDetectionConfidence:0.45
       });
     } },
@@ -14616,7 +14739,7 @@ function photoBooth(root) {
       cleanupFrame = stream.onFrame(result => {
         if (!playing || !cameraMode || Stage.paused || answering) return;
         points = quiz ? result.pose?.[0] || [] : visiblePose(result?.pose?.[0]);
-        if (quiz) activeGame.sample(points,Stage.now());
+        if (quiz) activeGame.sample(points,Stage.now(),result.repeatGesture);
         const width = stream.video.videoWidth || 320;
         const height = stream.video.videoHeight || 240;
         if (marks.width !== width || marks.height !== height) {
@@ -14692,7 +14815,7 @@ function photoBooth(root) {
       const won = score >= goal;
       mount.dataset.result = won ? 'won' : 'time';
       demo.replaceChildren(sprite(game.art[1], prefix + 'celebrate'));
-      card.querySelector('h3').textContent = won ? 'Em đã chiến thắng!' : 'Hết giờ!';
+      card.querySelector('h3').textContent = won ? 'Em đã chiến thắng!' : quiz ? 'Hoàn thành!' : 'Hết giờ!';
       find('.b-guide').textContent = 'Em đạt ' + score + '/' + goal + ' điểm.';
       find('.b-safety').hidden = true;
       status.textContent = won ? 'Cả lớp cùng vỗ tay nào!' : 'Em có thể thử lại ngay.';
@@ -14753,23 +14876,23 @@ function photoBooth(root) {
         canTap: () => playing && !Stage.paused && !answering,
         answered(node, next, verdict) {
           answering = true;
-          if (score >= goal && cameraMode) {
+          if (verdict.last && cameraMode) {
             switchButton.hidden = true;
             releaseCamera();
           }
           const start = Stage.now();
-          APP.camTurn(node, move => {
+          APP.camTurn(node, () => {
             if (!playing || disposed) return;
             const now = Stage.now();
             if (started != null) started += now - start;
             lastT = now;
             answering = false;
-            if (score >= goal) { finish(); return; }
+            if (verdict.last) { finish(); return; }
             delete feedback.dataset.kind;
             delete stage.dataset.flash;
             feedback.textContent = cameraMode ? game.cameraTip : game.manualTip;
-            next(move);
-          }, {...verdict,last:score >= goal});
+            next();
+          }, verdict);
         },
       });
       frameId = requestAnimationFrame(clock);
@@ -14794,10 +14917,10 @@ function photoBooth(root) {
         if (attempt.signal.aborted || disposed || !mount.isConnected) { stream.stop(); return; }
         begin(true);
         mountCamera(stream);
-      } catch {
+      } catch (error) {
         if (attempt.signal.aborted || disposed) return;
         releaseCamera();
-        status.textContent = 'Chưa mở được camera. Em có thể chơi bằng chuột hoặc bàn phím.';
+        status.textContent = APP.camera.errorText(error);
       } finally {
         if (request === attempt) {
           request = undefined;
@@ -15411,7 +15534,7 @@ window.LHVD_D_ART = {
           const stamp = now();
           drawMarks(frame);
           // A dropped stream must not turn a single old frame into a held gesture.
-          if (lastFrame && stamp - lastFrame > 700) round.lost?.(stamp);
+          if (lastFrame && stamp - lastFrame > 1000) round.lost?.(stamp);
           lastFrame = stamp;
           round.frame(frame, stamp);
         });
@@ -15421,7 +15544,7 @@ window.LHVD_D_ART = {
         if (opened && !session) opened.stop();
         detachCamera();
         if (phase === 'play' && mode === 'camera') begin('fallback');
-        cameraStatus.textContent = 'Không mở được camera. Chọn chuột hoặc phím để chơi.';
+        cameraStatus.textContent = APP.camera.errorText(_error);
       } finally {
         if (attempt === cameraRun) {
           requesting = false;
@@ -15598,7 +15721,7 @@ window.LHVD_D_ART = {
     overlay.height = 240;
     const painter = overlay.getContext("2d");
     let mode = "intro";
-    let score = 0;
+    let score = 0, turn = 0;
     let cam;
     let unlisten;
     let cameraController;
@@ -15621,6 +15744,7 @@ window.LHVD_D_ART = {
       get mode() { return mode; },
       progress(f) { fill.style.transform = "scaleX("+f+")"; },
       get score() { return score; },
+      get turn() { return turn; },
       get easy() { return APP.camera.easy; },
       get videoRatio() { return cam?.video?.videoWidth / cam?.video?.videoHeight || 4 / 3; },
       get ready() { return (mode === "camera" || mode === "manual") && !Stage.paused && !answering && !transitionAt; },
@@ -15657,11 +15781,12 @@ window.LHVD_D_ART = {
         if (correct) state.point(message, false);
         else state.error(message);
         answering = true;
+        turn++;
         APP.camTurn(content.querySelector('.cam-pop'), () => {
           answering = false;
-          if (score >= game.goal) finish(true);
+          if (turn >= game.goal) finish(true);
           else drawRound();
-        }, {...verdict,correct,last:score >= game.goal});
+        }, {...verdict,correct,last:turn >= game.goal});
       },
       error(message) {
         state.feedback(message, "no");
@@ -15744,7 +15869,7 @@ window.LHVD_D_ART = {
       clearRound();
       mode = "intro";
       manualButton.remove();
-      score = 0;
+      score = turn = 0;
       transitionAt = 0;
       delete art.dataset.reaction;
       demo.hidden = false;
@@ -15797,10 +15922,10 @@ window.LHVD_D_ART = {
           painter?.clearRect(0, 0, overlay.width, overlay.height);
           game.frame?.(state, result || {});
         });
-      } catch {
+      } catch (error) {
         if (attempt !== cameraAttempt || cleaned) return;
-        start("manual");
-        state.feedback("Camera chưa sẵn sàng. Em có thể chơi bằng chuột hoặc bàn phím.");
+        intro();
+        state.feedback(APP.camera.errorText(error));
       }
     }
 
@@ -15822,7 +15947,7 @@ window.LHVD_D_ART = {
         return;
       }
       if (switching) Stage.resetFeel?.();
-      score = 0;
+      score = turn = 0;
       transitionAt = 0;
       previousTime = undefined;
       demo.hidden = true;
@@ -15844,8 +15969,8 @@ window.LHVD_D_ART = {
       stopCamera();
       clearRound();
       if (Stage.finish) {
-        ctx?.done?.({ won, score, total: game.goal });
-        Stage.finish({title:won ? "Chiến thắng!" : "Hết giờ rồi!", score, total:game.goal, celebrate:won});
+        ctx?.done?.({ won:won && score >= game.goal, score, total: game.goal });
+        Stage.finish({title:won ? (score === game.goal ? "Chiến thắng!" : "Hoàn thành!") : "Hết giờ rồi!", score, total:game.goal, celebrate:won && score >= game.goal});
         return;
       }
       if (won) {
@@ -15862,7 +15987,7 @@ window.LHVD_D_ART = {
       resultActions.append(button("Chơi lại", intro));
       card.replaceChildren(result, make("p", "prompt", score + "/" + game.goal + " điểm"), resultActions);
       result.focus({ preventScroll: true });
-      ctx?.done?.({ won, score, total: game.goal });
+      ctx?.done?.({ won:won && score >= game.goal, score, total: game.goal });
     }
 
     function animate() {
@@ -15925,8 +16050,11 @@ window.LHVD_D_ART = {
     return Math.acos(Math.max(-1, Math.min(1, cosine))) * 180 / Math.PI;
   }
 
-  function fingers(hand) {
+  function fingers(hand, ratio = 4/3) {
     if (!hand || hand.length < 21) return null;
+    // Use the same proportions as the calibrated 4:3 preview on wide
+    // and portrait cameras. Keep the source points for drawing.
+    if (ratio !== 4/3) hand = hand.map(p=>({...p,x:p.x*ratio*.75}));
     const wrist = hand[0];
     const palm = distance(wrist, hand[9]);
     // A side-on palm merges several fingertips and often resembles a fist.
@@ -15947,6 +16075,7 @@ window.LHVD_D_ART = {
     return tips;
   }
 
+  APP.camera.fingers = fingers;
   APP.registerCam({
     ...game,
     thumb: "data:image/webp;base64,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",
@@ -15955,28 +16084,29 @@ window.LHVD_D_ART = {
         Array.isArray(ctx?.questions) ? ctx.questions : APP.questions?.();
       const selected = APP.selectQuestions(game.id, questions, ctx?.custom).rows.slice(0,ctx?.custom ? questions.length : game.goal);
       let answer;
-      let lowerTo, missingSince, lastSeen = 0, hold, highestY, lowered;
+      let blockedCount, lowerTo, missingSince, lastSeen = 0, hold, highestY, lowered;
       const samples = [];
       const star = Math.floor(Math.random() * (ctx?.custom ? selected.length : game.goal));
       function submit(state, count) {
         if (!state.ready) return;
-        if (count === answer && state.score === star) Stage.badge?.("Bàn tay vàng");
+        if (count === answer && state.turn === star) Stage.badge?.("Bàn tay vàng");
         state.answered(count === answer, count === answer ? "Đúng rồi! Đáp án là " + count + "." :
           "Em vừa chọn " + count + ". Nhẩm lại nhé!", {
             choice:count+' ngón',
-            defer:state.score+1 < selected.length ? () => selected.push(...selected.splice(state.score,1)) : null
+            solution:answer
           });
       }
       return play(box, ctx, {
         ...game,
         prepare(session) {
           // The practice gesture must never submit the first answer.
-          if (session.trialHand != null) lowerTo = Math.min(.79,session.trialHand+.07);
+          blockedCount = session.trialCount;
+          if (blockedCount != null) lowerTo = Math.min(.79,session.trialHand+.055);
         },
         lost() {
           hold?.sample(-1,Stage.now());
           missingSince ??= performance.now();
-          if (performance.now()-missingSince >= 300) {
+          if (performance.now()-missingSince >= 500) {
             lowerTo = lowered = highestY = undefined;
             samples.length = 0;
             hold?.reset();
@@ -15984,10 +16114,10 @@ window.LHVD_D_ART = {
         },
         goal: ctx?.custom ? selected.length : game.goal,
         round(state) {
-          const prompt = selected[state.score];
+          const prompt = selected[state.turn];
           answer = prompt.result;
           samples.length = 0;
-          state.content.append(state.make("h3", "", state.score === star ? "★ Câu thưởng · Giơ số ngón" : "Giơ số ngón bằng đáp án"),
+          state.content.append(state.make("h3", "", state.turn === star ? "★ Câu thưởng · Giơ số ngón" : "Giơ số ngón bằng đáp án"),
             state.make("p", "prompt cam-pop", prompt.q));
           state.content.querySelector('.cam-pop').setAttribute('aria-live','polite');
           if (state.mode === "camera") {
@@ -16000,7 +16130,8 @@ window.LHVD_D_ART = {
           for (let n = 0; n <= 5; n++) choices.append(state.button(String(n), () => submit(state, n), true));
           state.content.append(choices);
           hold = APP.dwell(value => {
-            lowerTo = Math.min(.82, highestY+.085);
+            blockedCount = value;
+            lowerTo = Math.min(.82, highestY+.06);
             highestY = undefined;
             samples.length = 0;
             submit(state,value);
@@ -16020,7 +16151,7 @@ window.LHVD_D_ART = {
         frame(state, result) {
           const hand = result.hands?.[0];
           const now = Stage.now();
-          if (missingSince != null && performance.now()-missingSince >= 300) {
+          if (missingSince != null && performance.now()-missingSince >= 500) {
             lowerTo = lowered = highestY = undefined;
             samples.length = 0;
           }
@@ -16038,8 +16169,8 @@ window.LHVD_D_ART = {
           }
           lowered = undefined;
           if (!state.ready) return;
-          const tips = fingers(hand);
-          if (now-lastSeen > 320) samples.length = 0;
+          const tips = fingers(hand,state.videoRatio);
+          if (now-lastSeen > 950) samples.length = 0;
           if (!tips) hold.sample(-1,now);
           if (!tips) {
             state.feedback(hand ? 'Xoay lòng bàn tay về máy, cổ tay ở dưới.' : 'Đưa một bàn tay gần camera hơn.');
@@ -16048,11 +16179,11 @@ window.LHVD_D_ART = {
           lastSeen = now;
           state.dots(tips.map(i => hand[i]), [4,8,12,16,20].flatMap(i =>
             [0,1,2].map(j => [hand[i-j],hand[i-j-1]])));
-          if (lowerTo != null) {
+          if (lowerTo != null && blockedCount === tips.length) {
             state.feedback("Hạ tay một chút rồi giơ lại để chọn.");
             return;
           }
-          if (y > .74) {
+          if (y > .79) {
             samples.length = 0;
             hold.reset();
             state.feedback("Giơ tay lên ngang mặt để trả lời.");
@@ -16060,7 +16191,7 @@ window.LHVD_D_ART = {
           }
           highestY = y;
           samples.push({at:now, count:tips.length});
-          while (samples[0].at < now-360) samples.shift();
+          while (samples.length > 2 && samples[0].at < now-400) samples.shift();
           const votes = Array(6).fill(0);
           for (const s of samples) votes[s.count]++;
           const count = votes.indexOf(Math.max(...votes));
@@ -16240,9 +16371,9 @@ window.LHVD_D_ART = {
           sfx('win');
           (ctx.confetti ?? app.confetti)?.();
         }
-        ctx.done?.({score, won});
+        ctx.done?.({score, won:won && score >= goal});
         if (Stage.finish) {
-          Stage.finish({title:won ? 'Hoàn thành thử thách!' : 'Hết giờ rồi!', score, total:goal, celebrate:won});
+          Stage.finish({title:won ? 'Hoàn thành thử thách!' : 'Hết giờ rồi!', score, total:goal, celebrate:won && score >= goal});
           return;
         }
         panel.innerHTML = `<h3></h3><p class="t-rubik-end-score"></p>
@@ -16325,9 +16456,9 @@ window.LHVD_D_ART = {
             answering = true;
             APP.camTurn(node, () => {
               answering = false;
-              if (score >= goal) finish(true);
+              if (verdict.last) finish(true);
               else { message.textContent = ''; next(); }
-            }, {...verdict,last:verdict.correct && score+1 >= goal});
+            }, verdict);
           },
           add(quantity = 1) {
             if (state !== 'play') return;
@@ -16368,10 +16499,11 @@ window.LHVD_D_ART = {
             root.querySelector('[data-camera-switch]')?.click();
             feedback('no','Camera bị gián đoạn. Em có thể tiếp tục bằng chuột hoặc bàn phím.');
           });
-        } catch {
+        } catch (error) {
           if (state === 'intro' && alive()) {
             stopCamera();
-            start(false, 'Không mở được camera. Em có thể chơi bằng chuột hoặc bàn phím.');
+            $('[data-cam]').disabled = false;
+            $('[data-status]').textContent = APP.camera.errorText(error);
           }
         }
       });
@@ -17836,9 +17968,8 @@ window.LHVD_D_ART = {
       const board = ui.content.closest('.t-cam-d-board');
       board.classList.add('cam-pop');
       board.setAttribute('aria-live','polite');
-      let current = 0, locked = false;
+      let current = 0, points = 0, locked = false;
       const bonus = Math.floor(Math.random()*needed);
-      let clean = true;
       const progress = document.createElement('progress');
       progress.style.cssText = 'width:90%;height:15px;accent-color:#1eac74';
       progress.setAttribute('aria-label','Giữ tay để chọn đáp án');
@@ -17875,7 +18006,7 @@ window.LHVD_D_ART = {
           : 'Chọn đáp án bằng nút hoặc phím 1, 2, 3.';
         progress.hidden = ui.mode() !== 'camera';
         ui.prompt((current === bonus ? '★ ' : '') + bank[current].q,line);
-        ui.score(current+' / '+needed);
+        ui.score(points+' / '+needed);
         bank[current].options.forEach((n,i) => {
           values[i].textContent = String(n);
           buttons[i].firstChild.textContent = String(n);
@@ -17889,19 +18020,16 @@ window.LHVD_D_ART = {
         ui.ctx.review?.(question.q, (good ? 'Chính xác! ' : 'Chưa đúng. Em đã chọn ') + question.options[i]);
         arms.reset();
         if (good) {
-          if (current === bonus && clean) Stage.badge?.('Ngôi sao cửu chương');
-          clean = true;
-          current++;
-          if (current === needed) ui.endTracking();
-          ui.score(current+' / '+needed);
+          if (current === bonus) Stage.badge?.('Ngôi sao cửu chương');
+          points++;
           ui.react('ok','Chính xác! Kết quả là '+question.correct+'.');
-        } else {
-          clean = false;
-          ui.react('no','Kết quả ' + question.options[i] + ' chưa đúng. Em thử lại nhé!');
-        }
+        } else ui.react('no','Kết quả đúng là '+question.correct+'.');
+        current++;
+        if (current === needed) ui.endTracking();
+        ui.score(points+' / '+needed);
         APP.camTurn(board, () => {
           if (current === needed) {
-            ui.finish({title:'Vũ điệu hoàn thành!', detail:'Em đã tính đúng ' + needed + ' phép nhân.', points:current, win:true});
+            ui.finish({title:'Vũ điệu hoàn thành!', detail:'Em đã tính đúng ' + points + '/' + needed + ' phép nhân.', points, win:points === needed});
             return;
           }
           locked = false;
@@ -17909,7 +18037,7 @@ window.LHVD_D_ART = {
           render();
         }, {
           correct:good,last:current === needed,choice:(i+1)+' · '+question.options[i],
-          defer:current+1 < needed ? () => bank.push(...bank.splice(current,1)) : null
+          solution:question.correct
         });
       }
       render();
@@ -17919,9 +18047,9 @@ window.LHVD_D_ART = {
           arms.reset();
           if (!locked) render();
         },
-        frame({pose},stamp) {
+        frame({pose,repeatGesture},stamp) {
           if (locked) return;
-          const hint = arms.sample(pose?.[0] || [],stamp,3);
+          const hint = arms.sample(pose?.[0] || [],stamp,3,repeatGesture);
           if (!locked) {
             const label = board.querySelector('[data-instruct]');
             if (label.textContent !== hint) label.textContent = hint;
@@ -17979,7 +18107,7 @@ window.LHVD_D_ART = {
         marker.style.left = buttons[i].style.left;
         marker.style.background = 'conic-gradient(#35e998 ' + f * 360 + 'deg,#193456 0)';
       });
-      let wins = 0, missed = false;
+      let turn = 0;
       const prize = random(Math.min(5, bank.length));
       const hint = element('div', p + 'hint');
       scene.append(hint);
@@ -17995,8 +18123,7 @@ window.LHVD_D_ART = {
         options = [...q.alternatives];
         options.splice(random(options.length + 1), 0, q.a);
         questionLabel.scrollTop = 0;
-        questionLabel.textContent = (wins === prize ? '★ ' : '') + q.q;
-        missed = false;
+        questionLabel.textContent = (turn === prize ? '★ ' : '') + q.q;
         targets.replaceChildren();
         fallback.replaceChildren();
         buttons = options.map((value, i) => {
@@ -18026,38 +18153,30 @@ window.LHVD_D_ART = {
         marker.hidden = hint.hidden = true;
         buttons.forEach(pad => delete pad.dataset.aim);
         const good = options[index] === bank[current].a;
-        if (!good) missed = true;
-        else {
-          if (wins === prize && !missed) Stage.badge?.('Găng tay vàng');
-          wins++;
-        }
+        if (good && turn === prize) Stage.badge?.('Găng tay vàng');
+        turn++;
         review?.(bank[current].q, (good ? 'Chính xác! ' : 'Chưa đúng. Em đã chọn ') + options[index]);
         buttons[index].dataset.hit = good ? 'good' : 'wrong';
         glove.style.left = buttons[index].style.left;
         glove.hidden = false;
         glove.getAnimations().forEach(animation => animation.cancel());
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) glove.animate([{translate:'-90% 70%',opacity:.35}, {translate:'0 0',opacity:1}, {translate:'10% -5%',opacity:0}], {duration:380,fill:'both'});
-        indicate(good, good ? 'Chính xác!' : 'Chưa đúng. Chọn lại đích khác nhé!');
-        answered(questionLabel, move => {
+        indicate(good, good ? 'Chính xác!' : 'Chưa đúng.');
+        answered(questionLabel, () => {
           glove.hidden = true;
           locked = false;
-          if (move) {
-            if (good) current = (current + 1) % bank.length;
-            show();
-          } else delete buttons[index].dataset.hit;
+          current = (current + 1) % bank.length;
+          show();
         }, {
-          correct:good, choice:(index+1)+' · '+options[index],
-          defer:wins+1 < (custom ? bank.length : 5) && bank.length > 1 ? () => {
-            bank.push(...bank.splice(current,1));
-            current %= bank.length;
-          } : null
+          correct:good, choice:(index+1)+' · '+options[index], solution:bank[current].a,
+          last:turn >= (custom ? bank.length : 5)
         });
       }
 
       return {
-        sample(points,now) {
+        sample(points,now,repeat) {
           if (locked) return;
-          const text = arms.sample(points,now,options.length);
+          const text = arms.sample(points,now,options.length,repeat);
           if (!locked) {
             hint.textContent = text;
             hint.hidden = false;
@@ -18501,11 +18620,11 @@ window.LHVD_D_ART = {
           hold.reset();
           api.answered(statement.parentElement, () => {
             pending = false;
-            if (value === item.correct) index++;
+            index++;
             render();
           }, {
             correct:value === item.correct, choice:value ? 'Đúng' : 'Sai',
-            defer:index+1 < Math.min(goal,deck.length) ? () => deck.push(...deck.splice(index,1)) : null
+            last:index+1 >= goal, solution:item.answer
           });
           if (value === item.correct) {
             if (index === gold) Stage.badge?.('Phản xạ vàng');
@@ -18545,23 +18664,24 @@ window.LHVD_D_ART = {
             if (!body) {
               marker.hidden = true;
               hold.sample(-1,now);
-              if (now-last > 650) {
+              if (now-last > 1200) {
                 center = smoothed = undefined;
                 ready = false;
               }
               guideText('Để máy thấy cả hai vai.');
               return;
             }
-            if (now-last > 650) {
+            if (now-last > 1200) {
               center = smoothed = undefined;
               ready = false;
               hold.reset();
             }
             last = now;
+            if (!ready && center != null && Math.abs(body.x-center) < Math.max(.011,Math.abs(a.x-b.x)*.15)) ready = true;
             smoothed = smoothed == null ? body.x : .52*body.x+.48*smoothed;
             center ??= smoothed;
             const delta = smoothed-center;
-            const threshold = Math.max(.012,Math.min(.072,Math.abs(a.x-b.x)*(api.easy ? .21 : .32)));
+            const threshold = Math.max(.012,Math.min(.072,Math.abs(a.x-b.x)*(api.easy ? .18 : .30)));
             paint.strokeStyle = '#fff4a5';
             paint.lineWidth = 3;
             paint.beginPath();
@@ -21315,7 +21435,7 @@ window.LHVD_D_ART = {
     heading.append(element('h1', '', titles[kind]));
     if (kind === 'cam') {
       heading.append(element('p', '', 'Đứng cách màn hình một khoảng an toàn và dọn trống chỗ chơi trước khi bật camera.'));
-      heading.append(link('Cách bật camera', '#camera'), ' ', link('Soạn câu hỏi', '#mine'));
+      heading.append(link('Kiểm tra camera', '#camera','lhvd-btn primary'), ' ', link('Soạn câu hỏi', '#mine'));
     } else {
       heading.append(element('p', '', 'Đang dùng danh sách ' + APP.names().length + ' học sinh.'));
       heading.append(link('Sửa danh sách lớp', '#lop'));
@@ -21433,45 +21553,112 @@ window.LHVD_D_ART = {
   }
 
   function cameraGuide() {
-    const panel = pagePanel('Hướng dẫn camera', 'Hình ảnh chỉ được xử lý trên thiết bị đang chơi. Trang không ghi hình, không dùng micrô và không gửi ảnh đi.');
-    const guide = element('ol', 'lhvd-help');
-    for (const line of [
-      'Mở tệp bằng Chrome hoặc Edge. Trò nhận diện cần mạng để tải bộ nhận diện lần đầu. Nếu trình duyệt đã xóa bản lưu, cần mạng để tải lại.',
-      'Bấm Thử camera bên dưới hoặc bấm bật camera trong trò, rồi chọn Cho phép khi trình duyệt hỏi.',
-      'Nếu đã chặn, mở biểu tượng quyền ở cạnh thanh địa chỉ, cho phép Camera rồi tải lại trang. Đóng ứng dụng khác nếu camera đang được dùng.',
-      'Dọn trống chỗ chơi, đứng cách màn hình và giữ khoảng cách với bạn. Có thể chọn chơi bằng chuột hoặc bàn phím ngay trong trò.'
-    ]) guide.append(element('li', '', line));
-    const actions = element('div', 'lhvd-actions');
-    const status = element('output', 'lhvd-status');
-    status.setAttribute('role', 'status');
-    const preview = element('div', 'lhvd-test-preview');
-    const abort = new AbortController();
-    let camera;
-    const tryCamera = button('Thử camera', async () => {
-      tryCamera.disabled = true;
-      status.textContent = 'Đang xin quyền camera…';
-      try {
-        camera = await APP.camera.start({ signal: abort.signal });
-        preview.replaceChildren(camera.canvas);
-        camera.canvas.setAttribute('aria-label', 'Hình xem trước camera');
-        status.textContent = 'Camera đã bật.';
-        stopCamera.hidden = false;
-      } catch (error) {
-        if (error.name !== 'AbortError') status.textContent = 'Chưa bật được camera. Kiểm tra quyền và thiết bị, hoặc dùng chuột và bàn phím.';
-        tryCamera.disabled = false;
-      }
-    }, 'lhvd-btn primary');
-    const stopCamera = button('Tắt camera', () => {
-      camera?.stop();
+    const panel = pagePanel('Kiểm tra camera', 'Chọn động tác rồi bấm Bật camera. Hình ảnh chỉ xử lý trên thiết bị, không ghi hình.');
+    panel.classList.add('cam-check');
+    const actions = element('div','lhvd-actions');
+    const mode = element('select','lhvd-select');
+    mode.setAttribute('aria-label','Động tác');
+    for (const [id,name] of [['damboc','Giơ tay chọn ô'],['ngontay','Đếm ngón tay'],['dungsai','Nghiêng vai']])
+      mode.add(new Option(name,id));
+    const facing = element('select','lhvd-select');
+    facing.setAttribute('aria-label','Camera');
+    facing.add(new Option('Camera trước','user'));
+    facing.add(new Option('Camera sau','environment'));
+    facing.value = APP.camera.facing;
+    const status = element('output','lhvd-status','Camera đang tắt');
+    status.setAttribute('role','status');
+    const tech = element('small','cam-tech');
+    const browser = navigator.userAgent.match(/(?:EdgA?|EdgiOS|OPR)\/\d+/)?.[0] ||
+      navigator.userAgent.match(/(?:Chrome|Firefox|CriOS|FxiOS|Version)\/\d+/)?.[0]?.replace('Version','Safari') || navigator.platform;
+    tech.textContent = browser;
+    const preview = element('div','lhvd-test-preview');
+    const help = element('p');
+    let attempt, watch;
+    const instruction = () => {
+      help.textContent = mode.value === 'ngontay' ? 'Giơ một tay ngang mặt, lòng bàn tay hướng về máy. Nắm tay là 0.' :
+        mode.value === 'dungsai' ? 'Đứng thẳng giữa hình để lấy mốc rồi nghiêng sang trái hoặc phải.' :
+        'Giơ tay bên trái hình để chọn ô 1, cả hai tay cho ô 2 hoặc tay bên phải cho ô 3.';
+    };
+    function stop(text = 'Camera đang tắt') {
+      clearInterval(watch);
+      attempt?.abort();
+      attempt = undefined;
       preview.replaceChildren();
-      tryCamera.disabled = false;
-      stopCamera.hidden = true;
-      status.textContent = 'Đã tắt camera.';
+      start.disabled = false;
+      off.hidden = true;
+      status.textContent = text;
+      tech.textContent = browser;
+      delete status.dataset.ready;
+    }
+    async function open() {
+      stop('Đang xin quyền camera…');
+      const {signal} = attempt = new AbortController();
+      start.disabled = true;
+      off.hidden = false;
+      const hands = mode.value === 'ngontay';
+      try {
+        const camera = await APP.camera.start({signal,hands,pose:!hands,gameId:'cam-'+mode.value,
+          status:text=>{if (!signal.aborted) status.textContent = text;}});
+        if (signal.aborted) return;
+        camera.canvas.setAttribute('aria-label','Hình camera và các điểm nhận diện');
+        preview.append(camera.canvas);
+        camera.canvas.addEventListener('cameraerror',()=>stop('Camera bị ngắt. Bấm Bật camera để thử lại.'),{once:true});
+        let stamp = performance.now(), frames = 0, fps = '…', center, last = stamp;
+        watch = setInterval(()=>{
+          if (performance.now()-last > 2200 && !document.hidden) {
+            status.textContent = 'Hình bị ngắt · Tắt rồi bật lại camera';
+            status.dataset.ready = 'false';
+          }
+        },600);
+        camera.onFrame(frame=>{
+          last = performance.now();
+          frames++;
+          if (last-stamp >= 1000) {
+            fps = Math.round(1000*frames/(last-stamp));
+            stamp = last;
+            frames = 0;
+          }
+          const {video,delegate} = camera;
+          const source = {environment:'sau',user:'trước'}[camera.facing];
+          const info = [browser,delegate,video.videoWidth+'×'+video.videoHeight,fps+' hình/giây',source && 'Camera '+source].filter(Boolean).join(' · ');
+          if (tech.textContent !== info) tech.textContent = info;
+          let text = frame.tracking;
+          if (frame.ready && hands) {
+            const tips = APP.camera.fingers(frame.hands[0],video.videoWidth/video.videoHeight);
+            text = frame.hands[0][9].y > .79 ? 'Giơ tay lên ngang mặt' :
+              tips ? 'Thấy '+tips.length+' ngón tay' : 'Xoay lòng bàn tay về phía máy';
+          } else if (frame.ready && mode.value === 'dungsai') {
+            const [a,b] = frame.pose[0].slice(11,13), x = (a.x+b.x)/2;
+            center ??= x;
+            text = Math.abs(x-center) < Math.max(.012,Math.min(.072,Math.abs(a.x-b.x)*(APP.camera.easy ? .18 : .30))) ?
+              'Đã thấy bạn · Đứng giữa' : x < center ? 'Nghiêng trái · Đúng' : 'Nghiêng phải · Sai';
+          } else if (frame.ready) {
+            const pick = APP.armGesture(frame.pose[0]);
+            text = pick >= 0 ? ['Tay trái · Ô 1','Hai tay · Ô 2','Tay phải · Ô 3'][pick] : 'Đã thấy bạn · Giơ tay lên';
+          }
+          if (status.textContent !== text) status.textContent = text;
+          status.dataset.ready = String(frame.ready);
+        });
+      } catch (error) {
+        if (!signal.aborted) stop(APP.camera.errorText(error));
+      }
+    }
+    const start = button('Bật camera',open,'lhvd-btn primary');
+    const off = button('Tắt camera',()=>stop());
+    off.hidden = true;
+    for (const selector of [mode,facing]) selector.addEventListener('change',()=>{
+      APP.camera.facing = facing.value;
+      instruction();
+      if (attempt) open();
     });
-    stopCamera.hidden = true;
-    actions.append(tryCamera, stopCamera, link('Đến khu vận động', '#van-dong'));
-    panel.append(guide, actions, status, preview);
-    return () => abort.abort();
+    instruction();
+    actions.append(mode,facing,start,off);
+    const guide = element('details');
+    guide.append(element('summary','','Nếu máy chưa nhận động tác'),
+      element('p','','Chọn Cho phép khi trình duyệt hỏi. Đóng ứng dụng khác đang dùng camera. Cần mạng để tải bộ nhận diện. Nếu tải lỗi, thử Tải bản mới ở trang chủ.'),
+      element('p','','Đứng nơi sáng, tránh cửa sổ phía sau. Mỗi lượt chỉ một bạn đứng gần giữa hình. Máy ưu tiên camera đã chọn nếu có. Hình xem như gương. Khi vào trò, hạ tay sau mỗi lượt.'));
+    panel.append(actions,status,tech,preview,help,link('Đến khu vận động','#van-dong'),guide);
+    return () => stop();
   }
 
   function difficulty() {
@@ -21559,7 +21746,14 @@ window.LHVD_D_ART = {
       options.cleanup();
       rejectStart?.(new DOMException('Đã đóng camera.', 'AbortError'));
     }
-    session = await APP.camera.start({...options, onStop:stop, paused:()=>menuOpen() || document.hidden});
+    const loading = element('div','cam-loading','Đang xin quyền camera…');
+    loading.setAttribute('role','status');
+    box.append(loading);
+    options.signal.addEventListener('abort',()=>loading.remove(),{once:true});
+    try {
+      session = await APP.camera.start({...options, onStop:stop, paused:()=>menuOpen() || document.hidden,
+        status:text=>{loading.textContent = text;}});
+    } finally { loading.remove(); }
     if (stopped || options.signal.aborted) {
       session.stop();
       throw new DOMException('Đã đóng camera.', 'AbortError');
@@ -21600,12 +21794,32 @@ window.LHVD_D_ART = {
     document.body.append(overlay);
     document.addEventListener('visibilitychange',visibility);
     show();
+    let blockedArm, restedAt;
+    const armQuiz = /^cam-(damboc|cuuchuong)$/.test(options.gameId);
+    session.canvas.addEventListener('cameraerror',()=>{
+      rejectStart?.(new Error('init'));
+    },{once:true});
     session.onFrame(frame => {
       const now = performance.now();
       const gap = now - (lastSample ?? now);
       const preview = session.video.parentElement;
       if (preview && preview.dataset.tracked !== String(frame.ready)) preview.dataset.tracked = String(frame.ready);
       lastSample = now;
+      // Observe releases even during the verdict. Holding the same gesture
+      // across two prompts must not select the next one automatically.
+      if (armQuiz && frame.pose.length && !frame.ready &&
+          [15,16].every(i=>frame.pose[0][i]?.y > .96)) blockedArm = undefined;
+      if (armQuiz && frame.ready) {
+        const gesture = APP.armGesture(frame.pose[0]);
+        if (!playing || box.querySelector('.cam-verdict')) {
+          if (gesture >= 0) blockedArm = gesture;
+        }
+        if (gesture === -1) {
+          restedAt ??= now;
+          if (now-restedAt >= 80) blockedArm = undefined;
+        } else restedAt = undefined;
+        frame.repeatGesture = gesture === blockedArm;
+      }
       if (playing) {
         if (frame.ready) {
           lastSeen = now;
@@ -21621,9 +21835,11 @@ window.LHVD_D_ART = {
       // A returning player has already passed the initial countdown.
       // Require fresh visible frames again, without restarting a long countdown.
       trialStart ??= now;
-      const ok = frame.ready && !frame.trial;
+      // A laptop may crop both resting arms. Shoulders suffice for the
+      // countdown. An actual answer still requires a clear gesture.
+      const ok = (frame.ready || (armQuiz && frame.pose.length > 0)) && !frame.trial;
       if (ok) {
-        stable = lastSeen == null || now-lastSeen > 450 ? 0 : stable+Math.min(200,gap);
+        stable = lastSeen == null || now-lastSeen > 1050 ? 0 : stable+Math.min(200,gap);
         lastSeen = now;
       } else stable = 0;
       const step = resolveStart ? Math.max(0,Math.ceil((5000-(now-trialStart))/1000)) : 0;
@@ -21631,7 +21847,7 @@ window.LHVD_D_ART = {
       const raised = frame.pose.some(p => [15,16].some(i => p[i]?.visibility >= .35 && p[i].y < p[i-4].y));
       const feedback = !ok ? frame.trial || frame.tracking :
         quiz && guide !== 'hand' ? (raised ? 'Đã thấy tay giơ lên ✓' : 'Đã thấy em ✓') : frame.tracking + ' ✓';
-      if (quiz) title.textContent = step > 1 ? 'Giơ tay lên nào!' : ok ? (guide === 'hand'
+      if (quiz) title.textContent = step > 1 ? instruction : ok ? (guide === 'hand'
         ? 'Thấy câu hỏi thì hạ tay rồi giơ lại' : guide === 'body'
         ? 'Đứng thẳng để lấy mốc' : 'Hạ tay rồi chọn khi thấy câu hỏi') : instruction;
       if (status.textContent !== feedback) status.textContent = feedback;
@@ -21650,7 +21866,10 @@ window.LHVD_D_ART = {
       badge.textContent = frame.tracking;
       box.inert = false;
       Stage.cameraPause(false);
-      if (resolveStart) api.trialHand = frame.hands?.[0]?.[9]?.y;
+      if (resolveStart && guide === 'hand') {
+        api.trialHand = frame.hands?.[0]?.[9]?.y;
+        api.trialCount = APP.camera.fingers(frame.hands?.[0],session.video.videoWidth/session.video.videoHeight)?.length;
+      }
       resolveStart?.(api);
       if (box.querySelector('[data-cam-kit="targets"]')) {
         requestAnimationFrame(() => {
@@ -21659,13 +21878,18 @@ window.LHVD_D_ART = {
       }
       resolveStart = rejectStart = null;
     });
+    const watchStart = performance.now();
     watch = setInterval(() => {
       if (menuOpen()) {
         lastSample = performance.now();
         if (playing) lastSeen = lastSample;
         return;
       }
-      if (lastSample == null || performance.now()-lastSample < 750) return;
+      if (lastSample == null) {
+        if (performance.now()-watchStart > 3500) status.textContent = 'Chưa có hình. Kiểm tra camera hoặc chọn chơi bằng chạm.';
+        return;
+      }
+      if (performance.now()-lastSample < 1100) return;
       if (playing) notifyLost('Hình bị ngắt');
       if (stopped || quiz && playing) return;
       show();
@@ -21752,8 +21976,8 @@ window.LHVD_D_ART = {
       const help = element('details');
       help.append(element('summary','','Cách bật camera'),element('p','',
         'Bấm Bật camera rồi chọn Cho phép. Nếu đã chặn, mở biểu tượng quyền cạnh thanh địa chỉ và cho phép Camera. Cần mạng để tải bộ nhận diện lần đầu. Thử trong 5 giây. Khi viền sáng, máy đã thấy em. Không giới hạn thời gian. Có thể dùng chuột hoặc bàn phím.'));
-      if (withQuestions) menu.append(element('p','','Giữ tư thế gần 1 giây. Có thể chạm đáp án hoặc bấm số ngay khi bật camera. Sau khi chốt, giáo viên bấm Câu tiếp.'),review);
-      menu.append(menuLevel,toggle,help);
+      if (withQuestions) menu.append(element('p','','Giữ tư thế gần 1 giây. Có thể chạm đáp án hoặc bấm số ngay khi bật camera. Đúng hay sai đều tự chuyển sau 1,5 giây. Hạ tay hoặc về giữa trước lượt tiếp.'),review);
+      menu.append(menuLevel,toggle,help,link('Kiểm tra camera','#camera'));
       Stage.enter(id,{
         title:game.name, desc:game.desc, menu, teams:id === 'cam-keoco' ? 2 : 1,
         onExit:()=>selection?.custom && setId?.startsWith('q-') ? go('mine','pick',setId) : go('van-dong'),
