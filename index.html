@@ -2924,9 +2924,9 @@ const store = {
   }
 };
 window.speechSynthesis?.getVoices();
-function speak(text, language = /^[\x00-\x7f]*$/.test(text) && /[a-z]/i.test(text) ? 'en-US' : 'vi-VN') {
-  if (!store.get('sound', true)) return toast('Mở Menu và bật âm thanh để nghe câu hỏi.');
-  const unavailable = () => toast('Máy chưa có giọng đọc ' + (language === 'vi-VN' ? 'tiếng Việt.' : 'tiếng Anh.'));
+function speak(text, language = /^[\x00-\x7f]*$/.test(text) && /[a-z]/i.test(text) ? 'en-US' : 'vi-VN', notify = toast) {
+  if (!store.get('sound', true)) return notify('Mở Menu và bật âm thanh để nghe câu hỏi.');
+  const unavailable = () => notify('Máy chưa có giọng đọc ' + (language === 'vi-VN' ? 'tiếng Việt.' : 'tiếng Anh.'));
   try {
     const voice = speechSynthesis.getVoices().find(candidate =>
       candidate.localService && candidate.lang.slice(0, 2).toLowerCase() === language.slice(0, 2).toLowerCase());
@@ -2934,11 +2934,11 @@ function speak(text, language = /^[\x00-\x7f]*$/.test(text) && /[a-z]/i.test(tex
     speechSynthesis.cancel();
     const spoken = language === 'vi-VN' && /^\s*[\d., ]+\s*[+×:÷−–-]\s*[\d., ]+\s*=\s*\?\s*$/.test(text)
       ? text.replace(/[+×:÷−–-]/, op => ' ' + (op === '+' ? 'cộng' : op === '×' ? 'nhân' : /[:÷]/.test(op) ? 'chia' : 'trừ') + ' ')
-          .replace(/=\s*\?/, ' bằng bao nhiêu?')
+          .replace(/=\s*\?/, ' bằng bao nhiêu?').replace(/\s+/g, ' ').trim()
       : text;
     const utterance = new SpeechSynthesisUtterance(spoken);
     utterance.onerror = e => {
-      if (!['canceled','interrupted'].includes(e.error)) toast('Máy chưa đọc được câu hỏi. Em thử lại nhé!');
+      if (!['canceled','interrupted'].includes(e.error)) notify('Máy chưa đọc được câu hỏi. Em thử lại nhé!');
     };
     utterance.voice = voice;
     utterance.lang = language;
@@ -3058,6 +3058,11 @@ function qModal(it, { onAnswer, teams, title, points = 1 } = {}) {
   const board = previous?.closest?.('.stagebox') || $('.stagebox');
   if (board) board.inert = true;
   const ans = el('div', { class: 'ans', 'aria-live': 'polite' }, it.a);
+  const voiceStatus = el('div', {class:'voice-status',role:'status'});
+  function readQuestion() {
+    voiceStatus.textContent = '';
+    speak(it.q, undefined, message => { voiceStatus.textContent = message; });
+  }
   const reveal = el('button', { class: 'btn sun', onclick: () => {
     ans.classList.add('show');
     ans.parentElement.scrollTop = ans.offsetTop - ans.parentElement.offsetTop;
@@ -3072,7 +3077,7 @@ function qModal(it, { onAnswer, teams, title, points = 1 } = {}) {
     title ? el('div', { class: 'qtitle' }, title) : null,
     el('div', { class: 'qtext', id: 'active-question' }, it.q),
     visibleChoices(it),
-    el('button', { class: 'say', onclick: () => speak(it.q), title: 'Đọc to' }, 'Đọc câu hỏi'),
+    el('button', { class: 'say', onclick: readQuestion, title: 'Đọc to' }, 'Đọc câu hỏi'), voiceStatus,
     ans),
     el('div', { class: 'row c st-grade' },
       reveal,
@@ -5670,6 +5675,22 @@ function d1Pairs(box, game, items, css, draw) {
  .g-keoco-question{font-size:21px;margin:1px 0 4px}
  .g-keoco-options{gap:6px}
 }
+/* Reserve room for both teams' answers when a teacher uses longer text. */
+.g-keoco-board:has(.g-keoco-long){--split:49%}
+.g-keoco-long:not([data-feedback]){display:flex;flex-direction:column}
+.g-keoco-long .g-keoco-question{min-height:2.35em;overflow:auto;font-size:clamp(18px,1.75vw,29px)}
+.g-keoco-long .g-keoco-options{flex:none;gap:7px}
+.g-keoco-long .g-keoco-options button{font-size:clamp(16px,1.45vw,24px)}
+@media(orientation:portrait){
+ .g-keoco-board:has(.g-keoco-long){--split:32%}
+ .g-keoco-board:has(.g-keoco-long) .g-keoco-field{bottom:69%;top:calc(var(--top) + 4%)}
+ .g-keoco-long .g-keoco-question{font-size:clamp(16px,4.4vw,24px);line-height:1.2}
+ .g-keoco-long .g-keoco-options button{min-height:44px;padding:5px 3px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .g-keoco-board:has(.g-keoco-long){--split:39%}
+ .g-keoco-long .g-keoco-question{font-size:16px}
+}
 `;
 
   function fieldArt() {
@@ -5764,7 +5785,8 @@ function d1Pairs(box, game, items, css, draw) {
             });
           }
         }, choice));
-        const card = el('div', { class: 'float-card' },
+        const long = item.q.length > 50 || choices.some(button => button.textContent.length > 16);
+        const card = el('div', { class: 'float-card' + (long ? ' g-keoco-long' : '') },
           el('strong', {'data-power':power}, TEAM_NAMES[team] + (power ? ' · Siêu lực ×2' : retry ? ' · Thử lại' : '')),
           el('div', { class: 'g-keoco-question' }, item.q),
           el('div', { class: 'g-keoco-options' }, choices));
@@ -13703,7 +13725,10 @@ function photoBooth(root) {
         const key = fractionKey(BigInt(fraction[1]), BigInt(fraction[2]));
         if (key) return key;
       }
-      const decimal = number.match(/^([+-]?)\s*(\d{1,3}(?: \d{3})+|\d+)(?:[,.](\d+))?\s*(%)?$/);
+      // Match the quiz editor's Vietnamese thousands notation before decimal parsing.
+      const normalized = /^[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?\s*%?$/.test(number)
+        ? number.replaceAll('.', '') : number;
+      const decimal = normalized.match(/^([+-]?)\s*(\d{1,3}(?: \d{3})+|\d+)(?:[,.](\d+))?\s*(%)?$/);
       if (decimal) {
         const [, sign, whole, places = '', percent] = decimal;
         const digits = whole.replaceAll(' ', '') + places;
